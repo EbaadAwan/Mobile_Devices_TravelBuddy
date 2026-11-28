@@ -88,7 +88,7 @@ const List<Destination> sampleDestinations = [
     rating: 4.3,
     distance: '1.8 km',
     description: 'A historic site in Lakeview Park that tells the story of Oshawa through its local heritage.',
-    imageUrl: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/7f/af/78/lakeview-park.jpg?w=1100&h=600&s=1',
+    imageUrl: '',
   ),
   Destination(
     name: 'Lakeview Park',
@@ -96,7 +96,7 @@ const List<Destination> sampleDestinations = [
     rating: 4.8,
     distance: '2.4 km',
     description: 'A relaxing waterfront park with walking paths, green spaces, and views of Lake Ontario.',
-    imageUrl: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/7f/af/78/lakeview-park.jpg?w=1100&h=600&s=1',
+    imageUrl: '',
   ),
   Destination(
     name: 'Parkwood Estate',
@@ -104,7 +104,7 @@ const List<Destination> sampleDestinations = [
     rating: 4.6,
     distance: '3.1 km',
     description: 'Explore a historic estate with gardens, architecture, and seasonal tours.',
-    imageUrl: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/7f/af/78/lakeview-park.jpg?w=1100&h=600&s=1',
+    imageUrl: '',
   ),
 ];
 
@@ -149,13 +149,13 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
     TripStore.instance.load();
     TravelNotificationService.instance
         .initialize(
-          onSelectTab: (index) {
-            if (mounted) setState(() => _selectedTab = index);
-          },
-        )
+      onSelectTab: (index) {
+        if (mounted) setState(() => _selectedTab = index);
+      },
+    )
         .catchError((Object error) {
-          debugPrint('Notifications unavailable: $error');
-        });
+      debugPrint('Notifications unavailable: $error');
+    });
   }
 
   Future<void> _loadFavorites() async {
@@ -350,7 +350,7 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
               ),
             ),
             ...sampleDestinations.map(
-              (destination) => ListTile(
+                  (destination) => ListTile(
                 leading: const Icon(Icons.place_outlined, color: travelCyan),
                 title: Text(destination.name),
                 subtitle: Text(destination.location),
@@ -471,8 +471,8 @@ class _BottomNavigation extends StatelessWidget {
       items: items
           .map(
             (item) =>
-                BottomNavigationBarItem(icon: Icon(item.$1), label: item.$2),
-          )
+            BottomNavigationBarItem(icon: Icon(item.$1), label: item.$2),
+      )
           .toList(),
     );
   }
@@ -501,54 +501,83 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _searchController = TextEditingController();
   bool _isLoadingNearby = false;
+  bool _isTextSearch = false;
+  String _query = '';
   String? _nearbyError;
   List<NearbyAttraction> _nearbyResults = [];
   bool _hasSearched = false;
+  int _requestId = 0;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _requestId++;
+    setState(() {
+      _isLoadingNearby = false;
+      _isTextSearch = false;
+      _hasSearched = false;
+      _nearbyError = null;
+      _nearbyResults = [];
+    });
+  }
+
+  Future<void> _searchAttractions(String text) async {
+    final query = text.trim();
+    if (query.isEmpty) {
+      _clearSearch();
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await _loadResults(textQuery: query);
+  }
 
   Future<void> _findNearbyAttractions() async {
+    _searchController.clear();
+    await _loadResults();
+  }
+
+  Future<void> _loadResults({String? textQuery}) async {
+    final request = ++_requestId;
     setState(() {
       _isLoadingNearby = true;
+      _isTextSearch = textQuery != null;
+      _query = textQuery ?? '';
       _nearbyError = null;
+      _nearbyResults = [];
       _hasSearched = true;
     });
-
-    // 1. Check location permission
-    final hasPermission =
-        await NearbyAttractionsService.checkLocationPermission();
-    if (!hasPermission) {
-      setState(() {
-        _isLoadingNearby = false;
-        _nearbyError = 'Location permission denied. Please enable GPS and allow location access.';
-      });
-      return;
-    }
-
-    // 2. Get current position
-    final position = await NearbyAttractionsService.getCurrentPosition();
-    if (position == null) {
-      setState(() {
-        _isLoadingNearby = false;
-        _nearbyError =
-            'Unable to get your current location. Make sure GPS is enabled.';
-      });
-      return;
-    }
-
-    // 3. Fetch nearby attractions from API
     try {
-      final results = await NearbyAttractionsService.fetchNearbyAttractions(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        radius: 5000,
-      );
+      final List<NearbyAttraction> results;
+      if (textQuery != null) {
+        results = await NearbyAttractionsService.searchAttractions(textQuery);
+      } else {
+        if (!await NearbyAttractionsService.checkLocationPermission()) {
+          throw Exception('Enable GPS and allow location access.');
+        }
+        final position = await NearbyAttractionsService.getCurrentPosition();
+        if (position == null) throw Exception('Unable to get your location.');
+        if (!mounted || request != _requestId) return;
+        results = await NearbyAttractionsService.fetchNearbyAttractions(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      }
+      if (!mounted || request != _requestId) return;
       setState(() {
         _nearbyResults = results;
         _isLoadingNearby = false;
       });
     } catch (e) {
+      if (!mounted || request != _requestId) return;
       setState(() {
-        _nearbyError = 'Failed to load nearby attractions: $e';
+        _nearbyError = 'Unable to load attractions. $e';
         _isLoadingNearby = false;
       });
     }
@@ -560,10 +589,10 @@ class _HomePageState extends State<HomePage> {
       location: attraction.address.isNotEmpty
           ? attraction.address
           : attraction.category,
-      rating: attraction.rating > 0 ? attraction.rating : 4.0,
-      distance: '${attraction.distanceKm.toStringAsFixed(1)} km',
-      description: '${attraction.category} near you.',
-      imageUrl: attraction.imageUrl.isNotEmpty ? attraction.imageUrl : 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/7f/af/78/lakeview-park.jpg?w=1100&h=600&s=1',
+      rating: attraction.rating,
+      distance: attraction.distanceKm == null ? 'Distance unavailable' : '${attraction.distanceKm!.toStringAsFixed(1)} km',
+      description: attraction.address,
+      imageUrl: attraction.imageUrl,
       activity: 'Quiet',
     );
   }
@@ -588,48 +617,50 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 16),
         TextField(
+          controller: _searchController,
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: _searchAttractions,
           decoration: InputDecoration(
-            hintText: 'Search attractions',
-            prefixIcon: const Icon(Icons.search),
+            hintText: 'Search attractions or places',
+            prefixIcon: IconButton(
+              tooltip: 'Search',
+              icon: const Icon(Icons.search),
+              onPressed: () => _searchAttractions(_searchController.text),
+            ),
+            suffixIcon: _searchController.text.isEmpty && !_isTextSearch
+                ? null
+                : IconButton(
+              tooltip: 'Clear search',
+              icon: const Icon(Icons.clear),
+              onPressed: _clearSearch,
+            ),
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(6),
               borderSide: BorderSide.none,
             ),
           ),
-          onSubmitted: (query) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  query.trim().isEmpty
-                      ? 'Enter a place to search.'
-                      : 'Needs search function',
-                ),
-              ),
-            );
-          },
         ),
         const SizedBox(height: 14),
 
-        // ✅ NEW: Find Nearby Attractions Button
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
             onPressed: _isLoadingNearby ? null : _findNearbyAttractions,
             icon: _isLoadingNearby
                 ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
                 : const Icon(Icons.my_location_rounded),
             label: Text(
-              _isLoadingNearby ? 'Finding...' : 'Find Nearby Attractions',
+              _isLoadingNearby && !_isTextSearch ? 'Finding...' : 'Find Nearby Attractions',
             ),
             style: FilledButton.styleFrom(
               backgroundColor: travelCyan,
@@ -668,13 +699,25 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 14),
         ],
 
+        if (_isLoadingNearby)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(20),
+            child: CircularProgressIndicator(),
+          )),
+        if (_hasSearched && !_isLoadingNearby && _nearbyError == null && _nearbyResults.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_isTextSearch
+                ? 'No places found for "$_query". Try a different name.'
+                : 'No nearby attractions found.'),
+          ),
         // Show nearby results when available
         if (_hasSearched && _nearbyResults.isNotEmpty) ...[
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Nearby attractions (${_nearbyResults.length})',
+                  _isTextSearch ? 'Search results (${_nearbyResults.length})' : 'Nearby attractions (${_nearbyResults.length})',
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.bold,
@@ -690,7 +733,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 8),
           ..._nearbyResults.map(
-            (attraction) => Padding(
+                (attraction) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: DestinationCard(
                 destination: _toDestination(attraction),
@@ -726,7 +769,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 8),
           ...sampleDestinations.map(
-            (destination) => Padding(
+                (destination) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: DestinationCard(
                 destination: destination,
@@ -800,7 +843,7 @@ class FavoritesPage extends StatelessWidget {
           )
         else
           ...favorites.map(
-            (destination) => Padding(
+                (destination) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: DestinationCard(
                 destination: destination,
@@ -867,7 +910,7 @@ class TripPlannerPage extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${_formatDate(DateTime.now().add(const Duration(days: 3)))} - '
-          '${_formatDate(DateTime.now().add(const Duration(days: 5)))}',
+              '${_formatDate(DateTime.now().add(const Duration(days: 5)))}',
           style: const TextStyle(color: Colors.black54, fontSize: 12),
         ),
         const SizedBox(height: 16),
@@ -913,7 +956,7 @@ class TripPlannerPage extends StatelessWidget {
           )
         else
           ...stops.map(
-            (stop) => Padding(
+                (stop) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: PlannedStopCard(
                 stop: stop,
@@ -970,23 +1013,7 @@ class DestinationCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: 2.25,
-                  child: CachedNetworkImage(
-                    imageUrl: destination.imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: const Color(0xFFD8EDF0),
-                      child: const Center(
-                        child: Icon(
-                          Icons.photo_outlined,
-                          size: 44,
-                          color: travelCyan,
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: DestinationPhoto(imageUrl: destination.imageUrl),
                 ),
                 Positioned(
                   right: 8,
@@ -1103,17 +1130,7 @@ class PlannedStopCard extends StatelessWidget {
             child: SizedBox(
               width: 92,
               height: 112,
-              child: CachedNetworkImage(
-                imageUrl: destination.imageUrl,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  color: const Color(0xFFD8EDF0),
-                  child: const Icon(Icons.photo_outlined, color: travelCyan),
-                ),
-              ),
+              child: DestinationPhoto(imageUrl: destination.imageUrl),
             ),
           ),
           Expanded(
@@ -1211,10 +1228,10 @@ class _EmptyState extends StatelessWidget {
 }
 
 void _showDetails(
-  BuildContext context,
-  Destination destination, {
-  required VoidCallback onBackHome,
-}) {
+    BuildContext context,
+    Destination destination, {
+      required VoidCallback onBackHome,
+    }) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -1240,17 +1257,7 @@ void _showDetails(
               borderRadius: BorderRadius.circular(5),
               child: AspectRatio(
                 aspectRatio: 16 / 9,
-                child: CachedNetworkImage(
-                  imageUrl: destination.imageUrl,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  errorWidget: (context, url, error) => Container(
-                    color: const Color(0xFFD8EDF0),
-                    child: const Icon(Icons.photo_outlined, size: 48),
-                  ),
-                ),
+                child: DestinationPhoto(imageUrl: destination.imageUrl),
               ),
             ),
             const SizedBox(height: 14),
@@ -1286,8 +1293,8 @@ void _showDetails(
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  final searchQuery = destination.location.isNotEmpty && 
-                                      destination.location != 'Attraction'
+                  final searchQuery = destination.location.isNotEmpty &&
+                      destination.location != 'Attraction'
                       ? destination.location
                       : '${destination.name}, Oshawa, Ontario';
                   _openMap(searchQuery);
@@ -1363,11 +1370,34 @@ Future<void> _openMap(String address) async {
       url,
       mode: LaunchMode.externalApplication,
     );
-    
+
     if (!launched) {
       debugPrint('Could not launch $url');
     }
   } catch (e) {
     debugPrint('Error launching map: $e');
+  }
+}
+
+// Shared image UI for destination cards, planned stops and details
+class DestinationPhoto extends StatelessWidget {
+  const DestinationPhoto({super.key, required this.imageUrl});
+  final String imageUrl;
+
+  Widget _placeholder() => const ColoredBox(
+    color: Color(0xFFD8EDF0),
+    child: Center(child: Icon(Icons.photo_outlined, size: 36, color: travelCyan,
+        semanticLabel: 'Photo unavailable')),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.trim().isEmpty) return _placeholder();
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
+      fit: BoxFit.cover,
+      placeholder: (_, __) => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      errorWidget: (_, __, ___) => _placeholder(),
+    );
   }
 }
