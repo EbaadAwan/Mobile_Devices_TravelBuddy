@@ -6,7 +6,7 @@ class NearbyAttraction {
   final String name;
   final String address;
   final double rating;
-  final double distanceKm;
+  final double? distanceKm;
   final String imageUrl;
   final String category;
 
@@ -21,7 +21,7 @@ class NearbyAttraction {
 }
 
 class NearbyAttractionsService {
-  
+
   static Future<bool> checkLocationPermission() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) return false;
@@ -49,50 +49,75 @@ class NearbyAttractionsService {
     required double latitude,
     required double longitude,
     int radius = 5000,
-  }) async {
-    
-    final url = Uri.parse(
-      'https://en.wikipedia.org/w/api.php?'
-      'action=query&list=geosearch&gscoord=$latitude|$longitude'
-      '&gsradius=$radius&gslimit=25&format=json&origin=*'
-    );
+  }) => _fetchPages({
+    'generator': 'geosearch',
+    'ggscoord': '$latitude|$longitude',
+    'ggsradius': '$radius',
+    'ggslimit': '25',
+    'ggsnamespace': '0',
+  }, latitude: latitude, longitude: longitude);
 
-    print('Fetching from Wikipedia API...');
+  // Searching Wikipedia articles by title with no location permission required
+  static Future<List<NearbyAttraction>> searchAttractions(String query) async {
+    if (query.trim().isEmpty) return [];
+    return _fetchPages({
+      'generator': 'search',
+      'gsrsearch': query.trim(),
+      'gsrnamespace': '0',
+      'gsrlimit': '20',
+    });
+  }
 
-    final response = await http.get(
-      url,
-      headers: {
-        'User-Agent': 'TravelBuddyApp/1.0 (Flutter; Educational Project)',
-      },
-    ).timeout(
-      const Duration(seconds: 15),
-      onTimeout: () {
-        throw Exception('Request timeout');
-      },
-    );
-
+  static Future<List<NearbyAttraction>> _fetchPages(
+      Map<String, String> generator, {
+        double? latitude,
+        double? longitude,
+      }) async {
+    final url = Uri.https('en.wikipedia.org', '/w/api.php', {
+      'action': 'query',
+      'format': 'json',
+      'formatversion': '2',
+      'origin': '*',
+      'prop': 'pageimages|coordinates|description',
+      'piprop': 'thumbnail',
+      'pithumbsize': '600',
+      'pilimit': 'max',
+      'colimit': 'max',
+      ...generator,
+    });
+    final response = await http.get(url, headers: {
+      'User-Agent': 'TravelBuddyApp/1.0 (Flutter; Educational Project)',
+    }).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      throw Exception('Failed to load attractions: HTTP ${response.statusCode}');
+      throw Exception('Request failed (HTTP ${response.statusCode})');
     }
-
-    final data = jsonDecode(response.body);
-    final results = data['query']['geosearch'] as List<dynamic>? ?? [];
-
-    return results.map((item) {
-      final distMeters = (item['dist'] as num?)?.toDouble() ?? 0.0;
-      final title = item['title']?.toString() ?? 'Unknown';
-      final category = item['type']?.toString() ?? 'attraction';
-
-      String formattedCategory = category[0].toUpperCase() + category.substring(1);
-
+    final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+    if (data['error'] != null) throw Exception('Wikipedia request failed');
+    final pages = (data['query']?['pages'] as List? ?? [])
+        .whereType<Map>().toList();
+    // Keeping geographic articles rather than unrelated search matches
+    pages.removeWhere((page) => (page['coordinates'] as List? ?? []).isEmpty);
+    pages.sort((a, b) => ((a['index'] as num?) ?? 0)
+        .compareTo((b['index'] as num?) ?? 0));
+    final results = pages.map((page) {
+      final coords = (page['coordinates'] as List).first as Map;
+      final lat = (coords['lat'] as num).toDouble();
+      final lon = (coords['lon'] as num).toDouble();
+      final distance = latitude != null && longitude != null
+          ? Geolocator.distanceBetween(latitude, longitude, lat, lon) / 1000
+          : null;
       return NearbyAttraction(
-        name: title,
-        address: item['primary']?.toString() ?? '$formattedCategory near you',
-        rating: 3.5 + (distMeters % 100) / 100 * 1.5,
-        distanceKm: (distMeters / 100).round() / 10,
-        imageUrl: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/7f/af/78/lakeview-park.jpg?w=1100&h=600&s=1',
-        category: formattedCategory,
+        name: page['title'] as String,
+        address: page['description'] as String? ?? 'Location available in details',
+        rating: 0,
+        distanceKm: distance,
+        imageUrl: page['thumbnail']?['source'] as String? ?? '',
+        category: 'Attraction',
       );
     }).toList();
+    if (latitude != null && longitude != null) {
+      results.sort((a, b) => a.distanceKm!.compareTo(b.distanceKm!));
+    }
+    return results;
   }
 }
