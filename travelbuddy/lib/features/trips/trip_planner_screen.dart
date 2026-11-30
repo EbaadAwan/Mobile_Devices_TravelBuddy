@@ -33,9 +33,11 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
       final id = TripFocusController.instance.tripId;
       final target = id == null ? null : _cardKeys[id]?.currentContext;
       if (target != null) {
-        Scrollable.ensureVisible(target,
-            duration: const Duration(milliseconds: 350),
-            alignment: 0.15);
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 350),
+          alignment: 0.15,
+        );
       }
     });
   }
@@ -58,7 +60,8 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
 
   void _message(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Keep the text controller alive for the full lifetime of the dialog route.
@@ -140,11 +143,13 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
 
   Future<void> _testNotification() async {
     try {
-      final sent =
-          await TravelNotificationService.instance.showTestNotification();
-      _message(sent
-          ? 'Test notification sent. Check the Android notification shade.'
-          : 'Notifications are unavailable or permission was denied.');
+      final sent = await TravelNotificationService.instance
+          .showTestNotification();
+      _message(
+        sent
+            ? 'Test notification sent. Check the Android notification shade.'
+            : 'Notifications are unavailable or permission was denied.',
+      );
     } catch (_) {
       _message('Could not send the test notification.');
     }
@@ -175,8 +180,9 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
 
         final all = _store.trips;
         final upcoming = _store.upcoming;
-        final past = all.where((trip) => !trip.visitAt.isAfter(DateTime.now()))
-            .toList()..sort((a, b) => b.visitAt.compareTo(a.visitAt));
+        final past =
+            all.where((trip) => !trip.visitAt.isAfter(DateTime.now())).toList()
+              ..sort((a, b) => b.visitAt.compareTo(a.visitAt));
         final estimatedCost = upcoming.length * 35.0;
         final progress = _store.budget <= 0
             ? 0.0
@@ -190,37 +196,62 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('‘${_store.tripName}’',
-                        style: const TextStyle(
-                            fontSize: 21, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      '‘${_store.tripName}’',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                  const Icon(Icons.edit_outlined, color: Colors.black54, size: 19),
+                  Icon(
+                    Icons.edit_outlined,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 19,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 5),
-            Text('${upcoming.length} upcoming visit${upcoming.length == 1 ? '' : 's'}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            Text(
+              '${upcoming.length} upcoming visit${upcoming.length == 1 ? '' : 's'}',
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 16),
             InkWell(
               onTap: _editBudget,
               child: Row(
                 children: [
-                  const Text('Budget:',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Budget:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(width: 8),
-                  Text('\$${estimatedCost.toStringAsFixed(0)} / '
-                      '\$${_store.budget.toStringAsFixed(0)}',
-                      style: const TextStyle(fontSize: 13)),
+                  Text(
+                    '\$${estimatedCost.toStringAsFixed(0)} / '
+                    '\$${_store.budget.toStringAsFixed(0)}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
                   const Spacer(),
-                  const Icon(Icons.edit_outlined,
-                      size: 17, color: Colors.black54),
+                  Icon(
+                    Icons.edit_outlined,
+                    size: 17,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 4),
-            const Text('Illustrative \$35 per visit — not live prices',
-                style: TextStyle(fontSize: 11, color: Colors.black54)),
+            Text(
+              'Illustrative \$35 per visit — not live prices',
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 9),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
@@ -228,15 +259,19 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
                 value: progress,
                 minHeight: 12,
                 backgroundColor: Colors.grey.shade300,
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF18E99A)),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF18E99A),
+                ),
               ),
             ),
             const Divider(height: 30),
             Row(
               children: [
                 const Expanded(
-                  child: Text('Planned Destinations',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    'Planned Destinations',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                 ),
                 IconButton(
                   onPressed: () => TripEditorDialog.open(context),
@@ -247,18 +282,28 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
             ),
             const SizedBox(height: 8),
             if (upcoming.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 26, horizontal: 14),
                 child: Column(
                   children: [
-                    Icon(Icons.map_outlined, size: 44, color: Colors.black26),
-                    SizedBox(height: 8),
-                    Text('No upcoming visits yet',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    SizedBox(height: 6),
-                    Text('Plan a visit to choose its date and time.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.black54)),
+                    Icon(
+                      Icons.map_outlined,
+                      size: 44,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'No upcoming visits yet',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Plan a visit to choose its date and time.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               )
@@ -270,7 +315,8 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
                     key: _cardKeys.putIfAbsent(trip.id, () => GlobalKey()),
                     focused: TripFocusController.instance.tripId == trip.id,
                     trip: trip,
-                    onEdit: () => TripEditorDialog.open(context, existing: trip),
+                    onEdit: () =>
+                        TripEditorDialog.open(context, existing: trip),
                     onDelete: () => _delete(trip),
                   ),
                 ),
@@ -281,7 +327,7 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
               label: const Text('Add Destination'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _cyan,
-                backgroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 side: const BorderSide(color: _cyan),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
@@ -306,7 +352,8 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
                         key: _cardKeys.putIfAbsent(trip.id, () => GlobalKey()),
                         focused: TripFocusController.instance.tripId == trip.id,
                         trip: trip,
-                        onEdit: () => TripEditorDialog.open(context, existing: trip),
+                        onEdit: () =>
+                            TripEditorDialog.open(context, existing: trip),
                         onDelete: () => _delete(trip),
                       ),
                     ),
@@ -314,14 +361,19 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
               ),
             ],
             const Divider(height: 30),
-            const Text('Android notifications',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
             const Text(
+              'Android notifications',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(
               'Saved visits can trigger local reminders. '
               'This is not Firebase cloud push messaging. '
               'Android may delay inexact scheduled reminders.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -356,10 +408,10 @@ class _VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = MaterialLocalizations.of(context).formatMediumDate(trip.visitAt);
-    final time = MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(trip.visitAt),
-    );
+    final date = MaterialLocalizations.of(context)
+        .formatMediumDate(trip.visitAt);
+    final time = MaterialLocalizations.of(context)
+        .formatTimeOfDay(TimeOfDay.fromDateTime(trip.visitAt));
     return Card(
       margin: EdgeInsets.zero,
       color: focused ? const Color(0xFFE9FCFF) : null,
@@ -373,8 +425,10 @@ class _VisitCard extends StatelessWidget {
                 const Icon(Icons.place, color: Colors.orange, size: 18),
                 const SizedBox(width: 5),
                 Expanded(
-                  child: Text(trip.destinationName,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text(
+                    trip.destinationName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
                 IconButton(
                   onPressed: onEdit,
@@ -391,26 +445,38 @@ class _VisitCard extends StatelessWidget {
             Text(trip.title, style: const TextStyle(fontSize: 13)),
             VisitCountdown(visitAt: trip.visitAt),
             if (focused)
-              const Text('Opened from your reminder',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF007E91))),
+              const Text(
+                'Opened from your reminder',
+                style: TextStyle(fontSize: 11, color: Color(0xFF007E91)),
+              ),
             const SizedBox(height: 5),
             Row(
               children: [
                 const Icon(Icons.schedule, size: 15, color: _cyan),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('$date · $time',
-                      style: const TextStyle(fontSize: 12)),
+                  child: Text(
+                    '$date · $time',
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
               ],
             ),
             if (trip.notes.isNotEmpty) ...[
               const SizedBox(height: 5),
-              Text(trip.notes,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              Text(
+                trip.notes,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
             const SizedBox(height: 7),
-            ActivityStatusBadge(attractionName: trip.destinationName, compact: true),
+            ActivityStatusBadge(
+              attractionName: trip.destinationName,
+              compact: true,
+            ),
           ],
         ),
       ),

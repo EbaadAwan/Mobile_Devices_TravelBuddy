@@ -73,7 +73,7 @@ class StarRatingInput extends StatelessWidget {
   }
 }
 
-/// Shows the aggregated rating for an attraction and rebuilds automatically when someone adds or deletes 
+/// Shows the aggregated rating for an attraction and rebuilds automatically when someone adds or deletes
 /// a review. Falls back to [fallbackRating] (the rating from the attraction data) when there are no reviews yet.
 class AggregatedRatingText extends StatelessWidget {
   const AggregatedRatingText({
@@ -97,7 +97,9 @@ class AggregatedRatingText extends StatelessWidget {
       builder: (context, _) {
         final summary = service.summaryFor(attractionName);
         final rating = summary.hasReviews ? summary.average : fallbackRating;
-        final count = showCount && summary.hasReviews ? ' (${summary.count})' : '';
+        final count = showCount && summary.hasReviews
+            ? ' (${summary.count})'
+            : '';
         return Text('${rating.toStringAsFixed(1)}$count', style: style);
       },
     );
@@ -138,7 +140,11 @@ class RatingSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     average.toStringAsFixed(1),
-                    style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold, height: 1.1),
+                    style: const TextStyle(
+                      fontSize: 38,
+                      fontWeight: FontWeight.bold,
+                      height: 1.1,
+                    ),
                   ),
                   StarRatingDisplay(rating: average, size: 16),
                   const SizedBox(height: 4),
@@ -147,7 +153,10 @@ class RatingSummaryCard extends StatelessWidget {
                         ? '${summary.count} review${summary.count == 1 ? '' : 's'}'
                         : 'No reviews yet',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -158,7 +167,9 @@ class RatingSummaryCard extends StatelessWidget {
                 children: [
                   for (var stars = 5; stars >= 1; stars--)
                     InkWell(
-                      onTap: onStarsTap == null ? null : () => onStarsTap!(stars),
+                      onTap: onStarsTap == null
+                          ? null
+                          : () => onStarsTap!(stars),
                       borderRadius: BorderRadius.circular(4),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2.5),
@@ -170,7 +181,9 @@ class RatingSummaryCard extends StatelessWidget {
                                 '$stars',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: selectedStars == stars ? FontWeight.bold : FontWeight.normal,
+                                  fontWeight: selectedStars == stars
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
                                 ),
                               ),
                             ),
@@ -183,7 +196,8 @@ class RatingSummaryCard extends StatelessWidget {
                                   minHeight: 8,
                                   backgroundColor: Colors.grey.shade200,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    selectedStars == null || selectedStars == stars
+                                    selectedStars == null ||
+                                            selectedStars == stars
                                         ? Colors.amber
                                         : Colors.amber.shade100,
                                   ),
@@ -237,8 +251,13 @@ class ReviewTile extends StatelessWidget {
                   radius: 16,
                   backgroundColor: primary.withValues(alpha: 0.15),
                   child: Text(
-                    review.authorName.isEmpty ? '?' : review.authorName[0].toUpperCase(),
-                    style: TextStyle(color: primary, fontWeight: FontWeight.bold),
+                    review.authorName.isEmpty
+                        ? '?'
+                        : review.authorName[0].toUpperCase(),
+                    style: TextStyle(
+                      color: primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -252,18 +271,26 @@ class ReviewTile extends StatelessWidget {
                             child: Text(
                               review.authorName,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           if (review.isMine) ...[
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
                               decoration: BoxDecoration(
                                 color: primary.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text('You', style: TextStyle(fontSize: 10, color: primary)),
+                              child: Text(
+                                'You',
+                                style: TextStyle(fontSize: 10, color: primary),
+                              ),
                             ),
                           ],
                         ],
@@ -271,11 +298,19 @@ class ReviewTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          StarRatingDisplay(rating: review.rating.toDouble(), size: 14),
+                          StarRatingDisplay(
+                            rating: review.rating.toDouble(),
+                            size: 14,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             timeAgo(review.createdAt),
-                            style: const TextStyle(fontSize: 11, color: Colors.black54),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -285,7 +320,11 @@ class ReviewTile extends StatelessWidget {
                 if (onDelete != null)
                   PopupMenuButton<String>(
                     tooltip: 'Review options',
-                    icon: const Icon(Icons.more_vert, size: 20, color: Colors.black45),
+                    icon: Icon(
+                      Icons.more_vert,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     onSelected: (_) => onDelete!(),
                     itemBuilder: (_) => const [
                       PopupMenuItem(
@@ -338,7 +377,12 @@ class ReviewTile extends StatelessWidget {
                         errorBuilder: (_, _, _) => Container(
                           width: 76,
                           color: Colors.grey.shade200,
-                          child: const Icon(Icons.broken_image_outlined, color: Colors.black38),
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
@@ -370,7 +414,9 @@ class ReviewsSection extends StatelessWidget {
   Future<void> _writeReview(BuildContext context) async {
     final navigator = Navigator.of(context);
     final posted = await navigator.push<bool>(
-      MaterialPageRoute(builder: (_) => WriteReviewScreen(attractionName: attractionName)),
+      MaterialPageRoute(
+        builder: (_) => WriteReviewScreen(attractionName: attractionName),
+      ),
     );
     if (posted == true) {
       // Show the full list (with a "Review posted" snackbar) so the user sees
@@ -415,7 +461,10 @@ class ReviewsSection extends StatelessWidget {
             Row(
               children: [
                 const Expanded(
-                  child: Text('Reviews', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    'Reviews',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: () => _writeReview(context),
@@ -432,12 +481,14 @@ class ReviewsSection extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             if (reviews.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'Be the first to review this place!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               )
             else ...[
@@ -474,7 +525,8 @@ String timeAgo(DateTime date) {
   if (diff.inMinutes < 1) return 'just now';
   if (diff.inHours < 1) return '${diff.inMinutes} min ago';
   if (diff.inDays < 1) return '${diff.inHours} h ago';
-  if (diff.inDays < 7) return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
+  if (diff.inDays < 7)
+    return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
   if (diff.inDays < 30) {
     final weeks = diff.inDays ~/ 7;
     return '$weeks week${weeks == 1 ? '' : 's'} ago';

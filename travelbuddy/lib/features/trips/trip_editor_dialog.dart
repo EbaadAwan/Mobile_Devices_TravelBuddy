@@ -41,24 +41,30 @@ class TripEditorDialog extends StatefulWidget {
     try {
       await TripStore.instance.upsert(updated);
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Could not save the trip. Please try again.'),
-      ));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not save the trip. Please try again.'),
+        ),
+      );
       return false;
     }
 
     var remindersScheduled = 0;
     try {
-      remindersScheduled =
-          await TravelNotificationService.instance.scheduleTripReminders(updated);
+      remindersScheduled = await TravelNotificationService.instance
+          .scheduleTripReminders(updated);
     } catch (_) {
       // A notification failure must not undo a successfully saved visit.
     }
-    messenger.showSnackBar(SnackBar(
-      content: Text(remindersScheduled > 0
-          ? 'Trip saved. $remindersScheduled reminder(s) scheduled.'
-          : 'Trip saved. No reminders scheduled (check permissions or time).'),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          remindersScheduled > 0
+              ? 'Trip saved. $remindersScheduled reminder(s) scheduled.'
+              : 'Trip saved. No reminders scheduled (check permissions or time).',
+        ),
+      ),
+    );
     return true;
   }
 
@@ -87,7 +93,8 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
     );
     _destination = TextEditingController(text: name);
     _notes = TextEditingController(text: existing?.notes ?? '');
-    final initial = existing?.visitAt ?? DateTime.now().add(const Duration(days: 3));
+    final initial =
+        existing?.visitAt ?? DateTime.now().add(const Duration(days: 3));
     _date = DateTime(initial.year, initial.month, initial.day);
     _time = TimeOfDay.fromDateTime(initial);
     _reminders = existing?.reminders ?? const ReminderPreferences();
@@ -135,10 +142,11 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
 
   Future<void> _cancel() async {
     if (_changed ||
-        _title.text != (widget.existing?.title ??
-            (widget.initialDestination.isEmpty
-                ? ''
-                : 'Visit ${widget.initialDestination}')) ||
+        _title.text !=
+            (widget.existing?.title ??
+                (widget.initialDestination.isEmpty
+                    ? ''
+                    : 'Visit ${widget.initialDestination}')) ||
         _destination.text !=
             (widget.existing?.destinationName ?? widget.initialDestination) ||
         _notes.text != (widget.existing?.notes ?? '')) {
@@ -201,7 +209,9 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
     );
     if (!mounted || confirmed != true) return;
     final trip = TripPlan(
-      id: widget.existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id:
+          widget.existing?.id ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
       title: _title.text.trim(),
       destinationName: _destination.text.trim(),
       destinationLocation:
@@ -259,9 +269,14 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _pickDate,
-                        icon: const Icon(Icons.calendar_today_outlined, size: 17),
-                        label: Text(MaterialLocalizations.of(context)
-                            .formatMediumDate(_date)),
+                        icon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 17,
+                        ),
+                        label: Text(
+                          MaterialLocalizations.of(context)
+                              .formatMediumDate(_date),
+                        ),
                       ),
                     ),
                   ],
@@ -271,15 +286,20 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                   child: OutlinedButton.icon(
                     onPressed: _pickTime,
                     icon: const Icon(Icons.access_time_outlined, size: 17),
-                    label: Text(MaterialLocalizations.of(context)
-                        .formatTimeOfDay(_time)),
+                    label: Text(
+                      MaterialLocalizations.of(context).formatTimeOfDay(_time),
+                    ),
                   ),
                 ),
                 if (_dateError != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text(_dateError!,
-                        style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    child: Text(
+                      _dateError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   ),
                 const SizedBox(height: 8),
                 TextField(
@@ -293,14 +313,18 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                   ),
                 ),
                 const Divider(height: 20),
-                const Text('Remind me before this visit',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text(
+                  'Remind me before this visit',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 Row(
                   children: [
                     Checkbox(
                       value: _reminders.firstEnabled,
                       onChanged: (value) => setState(() {
-                        _reminders = _reminders.copyWith(firstEnabled: value ?? false);
+                        _reminders = _reminders.copyWith(
+                          firstEnabled: value ?? false,
+                        );
                         _changed = true;
                       }),
                     ),
@@ -316,7 +340,9 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                           ? (minutes) {
                               if (minutes == null) return;
                               setState(() {
-                                _reminders = _reminders.copyWith(firstMinutes: minutes);
+                                _reminders = _reminders.copyWith(
+                                  firstMinutes: minutes,
+                                );
                                 _changed = true;
                               });
                             }
@@ -330,7 +356,9 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                   title: const Text('30 minutes before'),
                   value: _reminders.thirtyEnabled,
                   onChanged: (value) => setState(() {
-                    _reminders = _reminders.copyWith(thirtyEnabled: value ?? false);
+                    _reminders = _reminders.copyWith(
+                      thirtyEnabled: value ?? false,
+                    );
                     _changed = true;
                   }),
                 ),
@@ -340,13 +368,20 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                   title: const Text('5 minutes before'),
                   value: _reminders.fiveEnabled,
                   onChanged: (value) => setState(() {
-                    _reminders = _reminders.copyWith(fiveEnabled: value ?? false);
+                    _reminders = _reminders.copyWith(
+                      fiveEnabled: value ?? false,
+                    );
                     _changed = true;
                   }),
                 ),
-                const Text('Android notification permission is required. '
-                    'Delivery times may vary due to device power settings.',
-                    style: TextStyle(fontSize: 11, color: Colors.black54)),
+                Text(
+                  'Android notification permission is required. '
+                  'Delivery times may vary due to device power settings.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),

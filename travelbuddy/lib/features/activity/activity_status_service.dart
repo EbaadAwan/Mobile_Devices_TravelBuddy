@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Crowd level, NOT an Android notification/live-activity API.
 enum CrowdLevel { unavailable, quiet, moderate, busy }
+
 enum ActivitySource { unavailable, demo, external }
 
 class AttractionActivity {
@@ -16,11 +17,11 @@ class AttractionActivity {
   final DateTime? updatedAt;
 
   String get label => switch (level) {
-        CrowdLevel.quiet => 'Quiet',
-        CrowdLevel.moderate => 'Moderate',
-        CrowdLevel.busy => 'Busy',
-        CrowdLevel.unavailable => 'Unavailable',
-      };
+    CrowdLevel.quiet => 'Quiet',
+    CrowdLevel.moderate => 'Moderate',
+    CrowdLevel.busy => 'Busy',
+    CrowdLevel.unavailable => 'Unavailable',
+  };
 }
 
 /// No crowd API is provided by the project. Start as unavailable; any manual

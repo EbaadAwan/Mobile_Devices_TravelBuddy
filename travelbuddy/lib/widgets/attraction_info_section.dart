@@ -1,6 +1,6 @@
-// Shown on the attraction details sheet. Calls AttractionDetailsService (HTTP) and displays: 
-// open/closed status, a weekly opening-hours table, address, phone, website and a 
-// Wikipedia description when available. While loading it shows a spinner; if the request fails 
+// Shown on the attraction details sheet. Calls AttractionDetailsService (HTTP) and displays:
+// open/closed status, a weekly opening-hours table, address, phone, website and a
+// Wikipedia description when available. While loading it shows a spinner; if the request fails
 // it shows a retry button and the hours that came with the attraction data.
 
 import 'package:flutter/material.dart';
@@ -55,9 +55,15 @@ class _AttractionInfoSectionState extends State<AttractionInfoSection> {
           return const _LoadingRow();
         }
         if (snapshot.hasError) {
-          return _ErrorCard(onRetry: _retry, fallbackHours: widget.fallbackHours);
+          return _ErrorCard(
+            onRetry: _retry,
+            fallbackHours: widget.fallbackHours,
+          );
         }
-        return _DetailsView(details: snapshot.data!, fallbackHours: widget.fallbackHours);
+        return _DetailsView(
+          details: snapshot.data!,
+          fallbackHours: widget.fallbackHours,
+        );
       },
     );
   }
@@ -68,13 +74,22 @@ class _LoadingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 14),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
           SizedBox(width: 12),
-          Text('Loading hours and details...', style: TextStyle(color: Colors.black54)),
+          Text(
+            'Loading hours and details...',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -105,7 +120,11 @@ class _ErrorCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.wifi_off_rounded, color: Colors.orange.shade800, size: 20),
+              Icon(
+                Icons.wifi_off_rounded,
+                color: Colors.orange.shade800,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -143,7 +162,8 @@ class _DetailsView extends StatelessWidget {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
-            if (hours != null) _OpenNowChip(isOpen: hours.isOpenAt(DateTime.now())),
+            if (hours != null)
+              _OpenNowChip(isOpen: hours.isOpenAt(DateTime.now())),
           ],
         ),
         const SizedBox(height: 8),
@@ -162,25 +182,43 @@ class _DetailsView extends StatelessWidget {
             details.phone != null ||
             details.website != null) ...[
           const SizedBox(height: 16),
-          const Text('Contact & location', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Contact & location',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
-          if (details.address != null) _InfoRow(icon: Icons.place_outlined, text: details.address!),
-          if (details.phone != null) _InfoRow(icon: Icons.phone_outlined, text: details.phone!),
-          if (details.website != null) _InfoRow(icon: Icons.language, text: details.website!),
+          if (details.address != null)
+            _InfoRow(icon: Icons.place_outlined, text: details.address!),
+          if (details.phone != null)
+            _InfoRow(icon: Icons.phone_outlined, text: details.phone!),
+          if (details.website != null)
+            _InfoRow(icon: Icons.language, text: details.website!),
         ],
         if (details.description != null) ...[
           const SizedBox(height: 16),
-          const Text('About', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'About',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 6),
           Text(details.description!, style: const TextStyle(height: 1.35)),
           const SizedBox(height: 4),
-          const Text('Source: Wikipedia', style: TextStyle(fontSize: 11, color: Colors.black45)),
+          Text(
+            'Source: Wikipedia',
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
         if (details.hasAnyData) ...[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Map data © OpenStreetMap contributors',
-            style: TextStyle(fontSize: 11, color: Colors.black45),
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],
@@ -204,7 +242,11 @@ class _OpenNowChip extends StatelessWidget {
       ),
       child: Text(
         isOpen ? 'Open now' : 'Closed now',
-        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
       ),
     );
   }
@@ -240,17 +282,24 @@ class _HoursTable extends StatelessWidget {
                     child: Text(
                       day.isToday ? '${day.dayName} (today)' : day.dayName,
                       style: TextStyle(
-                        fontWeight: day.isToday ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: day.isToday
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 6,
+                      horizontal: 6,
+                    ),
                     child: Text(
                       day.label,
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        fontWeight: day.isToday ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: day.isToday
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                         color: day.isClosed ? Colors.redAccent : null,
                       ),
                     ),

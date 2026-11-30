@@ -14,30 +14,29 @@ class ReminderPreferences {
   final bool fiveEnabled;
 
   List<int> get enabledMinutes => [
-        if (firstEnabled) firstMinutes,
-        if (thirtyEnabled) 30,
-        if (fiveEnabled) 5,
-      ];
+    if (firstEnabled) firstMinutes,
+    if (thirtyEnabled) 30,
+    if (fiveEnabled) 5,
+  ];
 
   ReminderPreferences copyWith({
     int? firstMinutes,
     bool? firstEnabled,
     bool? thirtyEnabled,
     bool? fiveEnabled,
-  }) =>
-      ReminderPreferences(
-        firstMinutes: firstMinutes ?? this.firstMinutes,
-        firstEnabled: firstEnabled ?? this.firstEnabled,
-        thirtyEnabled: thirtyEnabled ?? this.thirtyEnabled,
-        fiveEnabled: fiveEnabled ?? this.fiveEnabled,
-      );
+  }) => ReminderPreferences(
+    firstMinutes: firstMinutes ?? this.firstMinutes,
+    firstEnabled: firstEnabled ?? this.firstEnabled,
+    thirtyEnabled: thirtyEnabled ?? this.thirtyEnabled,
+    fiveEnabled: fiveEnabled ?? this.fiveEnabled,
+  );
 
   Map<String, dynamic> toJson() => {
-        'firstMinutes': firstMinutes,
-        'firstEnabled': firstEnabled,
-        'thirtyEnabled': thirtyEnabled,
-        'fiveEnabled': fiveEnabled,
-      };
+    'firstMinutes': firstMinutes,
+    'firstEnabled': firstEnabled,
+    'thirtyEnabled': thirtyEnabled,
+    'fiveEnabled': fiveEnabled,
+  };
 
   factory ReminderPreferences.fromJson(Object? value) {
     if (value is! Map) return const ReminderPreferences();

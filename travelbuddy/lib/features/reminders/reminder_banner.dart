@@ -20,13 +20,15 @@ class ReminderBannerBus extends ChangeNotifier {
     notifyListeners();
   }
 
-  void preview(TripPlan? trip) => show(ReminderBannerMessage(
-        title: 'TravelBuddy reminder preview',
-        body: trip == null
-            ? 'Your next visit will appear here.'
-            : '${trip.destinationName} — open your planned visit',
-        tripId: trip?.id,
-      ));
+  void preview(TripPlan? trip) => show(
+    ReminderBannerMessage(
+      title: 'TravelBuddy reminder preview',
+      body: trip == null
+          ? 'Your next visit will appear here.'
+          : '${trip.destinationName} — open your planned visit',
+      tripId: trip?.id,
+    ),
+  );
 }
 
 class ReminderBannerMessage {
@@ -91,12 +93,16 @@ class _TravelBuddyReminderOverlayState extends State<TravelBuddyReminderOverlay>
     final delay = first.at.difference(now);
     _next = Timer(delay, () {
       if (!mounted || !_inForeground) return;
-      if (_shown.add('${first.notificationId}:${first.at.microsecondsSinceEpoch}')) {
-        _bus.show(ReminderBannerMessage(
-          title: first.title,
-          body: first.body,
-          tripId: first.tripId,
-        ));
+      if (_shown.add(
+        '${first.notificationId}:${first.at.microsecondsSinceEpoch}',
+      )) {
+        _bus.show(
+          ReminderBannerMessage(
+            title: first.title,
+            body: first.body,
+            tripId: first.tripId,
+          ),
+        );
       }
       _scheduleNext();
     });
@@ -132,57 +138,62 @@ class _TravelBuddyReminderOverlayState extends State<TravelBuddyReminderOverlay>
 
   @override
   Widget build(BuildContext context) => Stack(
-        children: [
-          widget.child,
-          if (_visible != null)
-            Positioned(
-              top: 0,
-              left: 12,
-              right: 12,
-              child: SafeArea(
-                child: Material(
-                  color: const Color(0xFFE9FCFF),
-                  elevation: 10,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.notifications_active,
-                            color: Color(0xFF007E91)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_visible!.title,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold)),
-                              Text(_visible!.body,
-                                  style: const TextStyle(fontSize: 12)),
-                              if (_visible!.tripId != null)
-                                TextButton(
-                                  onPressed: _openVisit,
-                                  child: const Text('View trip'),
-                                ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Dismiss reminder',
-                          onPressed: () {
-                            _dismiss?.cancel();
-                            setState(() => _visible = null);
-                          },
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
+    children: [
+      widget.child,
+      if (_visible != null)
+        Positioned(
+          top: 0,
+          left: 12,
+          right: 12,
+          child: SafeArea(
+            child: Material(
+              color: const Color(0xFFE9FCFF),
+              elevation: 10,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.notifications_active,
+                      color: Color(0xFF007E91),
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _visible!.title,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            _visible!.body,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          if (_visible!.tripId != null)
+                            TextButton(
+                              onPressed: _openVisit,
+                              child: const Text('View trip'),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Dismiss reminder',
+                      onPressed: () {
+                        _dismiss?.cancel();
+                        setState(() => _visible = null);
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
-      );
+          ),
+        ),
+    ],
+  );
 }

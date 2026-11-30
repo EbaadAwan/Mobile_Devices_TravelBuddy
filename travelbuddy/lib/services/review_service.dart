@@ -1,9 +1,9 @@
 // - Review: one review (1-5 stars, text, optional photos).
 // - RatingSummary: the aggregated rating for an attraction (average, count, how many reviews gave each star value).
-// - ReviewService: the single place the app reads/writes reviews. It is a ChangeNotifier, so any 
+// - ReviewService: the single place the app reads/writes reviews. It is a ChangeNotifier, so any
 //   widget wrapped in a ListenableBuilder rebuilds automatically when a review is added or deleted.
 
-// Reviews the user writes are saved on the device with shared_preferences, and their photos are 
+// Reviews the user writes are saved on the device with shared_preferences, and their photos are
 // copied into the app's documents folder so they are still there after the app restarts.
 
 import 'dart:convert';
@@ -43,14 +43,14 @@ class Review {
   bool get isMine => !isSample;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'attractionName': attractionName,
-        'authorName': authorName,
-        'rating': rating,
-        'text': text,
-        'createdAt': createdAt.toIso8601String(),
-        'photoPaths': photoPaths,
-      };
+    'id': id,
+    'attractionName': attractionName,
+    'authorName': authorName,
+    'rating': rating,
+    'text': text,
+    'createdAt': createdAt.toIso8601String(),
+    'photoPaths': photoPaths,
+  };
 
   factory Review.fromJson(Map<String, dynamic> json) {
     return Review(
@@ -59,14 +59,22 @@ class Review {
       authorName: json['authorName'] as String? ?? 'Traveller',
       rating: (json['rating'] as num).toInt().clamp(1, 5),
       text: json['text'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
-      photoPaths: (json['photoPaths'] as List?)?.whereType<String>().toList() ?? const [],
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
+      photoPaths:
+          (json['photoPaths'] as List?)?.whereType<String>().toList() ??
+          const [],
     );
   }
 }
 
 class RatingSummary {
-  const RatingSummary({required this.average, required this.count, required this.starCounts});
+  const RatingSummary({
+    required this.average,
+    required this.count,
+    required this.starCounts,
+  });
 
   final double average;
   final int count;
@@ -77,7 +85,8 @@ class RatingSummary {
   bool get hasReviews => count > 0;
 
   /// Share (0.0-1.0) of reviews that gave [stars] stars.
-  double fractionFor(int stars) => count == 0 ? 0 : starCounts[stars - 1] / count;
+  double fractionFor(int stars) =>
+      count == 0 ? 0 : starCounts[stars - 1] / count;
 
   factory RatingSummary.fromReviews(List<Review> reviews) {
     final counts = List<int>.filled(5, 0);
@@ -98,10 +107,10 @@ enum ReviewSort { newest, highest, lowest }
 
 extension ReviewSortLabel on ReviewSort {
   String get label => switch (this) {
-        ReviewSort.newest => 'Newest',
-        ReviewSort.highest => 'Highest rated',
-        ReviewSort.lowest => 'Lowest rated',
-      };
+    ReviewSort.newest => 'Newest',
+    ReviewSort.highest => 'Highest rated',
+    ReviewSort.lowest => 'Lowest rated',
+  };
 }
 
 class ReviewService extends ChangeNotifier {
@@ -132,7 +141,11 @@ class ReviewService extends ChangeNotifier {
         final list = jsonDecode(saved) as List;
         _userReviews
           ..clear()
-          ..addAll(list.map((item) => Review.fromJson((item as Map).cast<String, dynamic>())));
+          ..addAll(
+            list.map(
+              (item) => Review.fromJson((item as Map).cast<String, dynamic>()),
+            ),
+          );
       }
       _lastAuthorName = prefs.getString(_authorKey) ?? '';
     } catch (e) {
@@ -149,7 +162,10 @@ class ReviewService extends ChangeNotifier {
     );
   }
 
-  List<Review> reviewsFor(String attractionName, {ReviewSort sort = ReviewSort.newest}) {
+  List<Review> reviewsFor(
+    String attractionName, {
+    ReviewSort sort = ReviewSort.newest,
+  }) {
     final reviews = [
       ..._userReviews.where((r) => r.attractionName == attractionName),
     ];
@@ -227,7 +243,10 @@ class ReviewService extends ChangeNotifier {
   }
 
   /// image_picker gives temporary files that Android/iOS may clean up, so we copy them somewhere permanent.
-  Future<List<String>> _copyPhotosToAppFolder(String reviewId, List<String> paths) async {
+  Future<List<String>> _copyPhotosToAppFolder(
+    String reviewId,
+    List<String> paths,
+  ) async {
     if (paths.isEmpty) return const [];
     final docs = await getApplicationDocumentsDirectory();
     final folder = Directory('${docs.path}/review_photos');

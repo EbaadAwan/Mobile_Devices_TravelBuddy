@@ -28,34 +28,34 @@ class TripPlan {
     String? notes,
     ReminderPreferences? reminders,
   }) => TripPlan(
-        id: id,
-        title: title ?? this.title,
-        destinationName: destinationName ?? this.destinationName,
-        destinationLocation: destinationLocation ?? this.destinationLocation,
-        visitAt: visitAt ?? this.visitAt,
-        notes: notes ?? this.notes,
-        reminders: reminders ?? this.reminders,
-      );
+    id: id,
+    title: title ?? this.title,
+    destinationName: destinationName ?? this.destinationName,
+    destinationLocation: destinationLocation ?? this.destinationLocation,
+    visitAt: visitAt ?? this.visitAt,
+    notes: notes ?? this.notes,
+    reminders: reminders ?? this.reminders,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'destinationName': destinationName,
-        'destinationLocation': destinationLocation,
-        'visitAt': visitAt.toIso8601String(),
-        'notes': notes,
-        'reminders': reminders.toJson(),
-      };
+    'id': id,
+    'title': title,
+    'destinationName': destinationName,
+    'destinationLocation': destinationLocation,
+    'visitAt': visitAt.toIso8601String(),
+    'notes': notes,
+    'reminders': reminders.toJson(),
+  };
 
   factory TripPlan.fromJson(Map<String, dynamic> json) => TripPlan(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        destinationName: json['destinationName'] as String,
-        destinationLocation: json['destinationLocation'] as String? ?? '',
-        visitAt: DateTime.parse(json['visitAt'] as String),
-        notes: json['notes'] as String? ?? '',
-        reminders: ReminderPreferences.fromJson(json['reminders']),
-      );
+    id: json['id'] as String,
+    title: json['title'] as String,
+    destinationName: json['destinationName'] as String,
+    destinationLocation: json['destinationLocation'] as String? ?? '',
+    visitAt: DateTime.parse(json['visitAt'] as String),
+    notes: json['notes'] as String? ?? '',
+    reminders: ReminderPreferences.fromJson(json['reminders']),
+  );
 
   /// A stable ID across launches, used to update/cancel one reminder.
   int get notificationId {

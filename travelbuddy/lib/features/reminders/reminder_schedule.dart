@@ -36,8 +36,8 @@ class TripReminderSchedule {
   }
 
   static List<int> allIds(String tripId) => [
-        for (final slot in slots) idFor(tripId, slot),
-      ];
+    for (final slot in slots) idFor(tripId, slot),
+  ];
 
   static List<TripReminderEvent> upcoming(TripPlan trip, {DateTime? now}) {
     final instant = now ?? DateTime.now();
@@ -51,14 +51,16 @@ class TripReminderSchedule {
     for (final (slot, minutes) in options) {
       final at = trip.visitAt.subtract(Duration(minutes: minutes));
       if (!at.isAfter(instant)) continue; // Never schedule in the past.
-      result.add(TripReminderEvent(
-        tripId: trip.id,
-        notificationId: idFor(trip.id, slot),
-        minutesBefore: minutes,
-        at: at,
-        title: 'TravelBuddy · Visit in $minutes minutes',
-        body: '${trip.destinationName} — ${_formatVisit(trip.visitAt)}',
-      ));
+      result.add(
+        TripReminderEvent(
+          tripId: trip.id,
+          notificationId: idFor(trip.id, slot),
+          minutesBefore: minutes,
+          at: at,
+          title: 'TravelBuddy · Visit in $minutes minutes',
+          body: '${trip.destinationName} — ${_formatVisit(trip.visitAt)}',
+        ),
+      );
     }
     return result..sort((a, b) => a.at.compareTo(b.at));
   }

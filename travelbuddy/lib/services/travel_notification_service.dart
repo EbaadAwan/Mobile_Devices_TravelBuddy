@@ -12,7 +12,8 @@ import '../features/reminders/trip_focus_controller.dart';
 /// The Android emulator is the primary demonstration target.
 class TravelNotificationService {
   TravelNotificationService._();
-  static final TravelNotificationService instance = TravelNotificationService._();
+  static final TravelNotificationService instance =
+      TravelNotificationService._();
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -42,8 +43,11 @@ class TravelNotificationService {
       playSound: true,
       enableVibration: true,
       actions: <AndroidNotificationAction>[
-        AndroidNotificationAction('view_trip', 'View trip',
-            showsUserInterface: true),
+        AndroidNotificationAction(
+          'view_trip',
+          'View trip',
+          showsUserInterface: true,
+        ),
       ],
     ),
   );
@@ -109,8 +113,10 @@ class TravelNotificationService {
   Future<bool> requestPermission() async {
     if (!isAndroid) return false;
     await initialize();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final allowed = await android?.requestNotificationsPermission();
     return allowed ?? false;
   }
@@ -179,7 +185,9 @@ class TravelNotificationService {
         );
         count++;
       } catch (error) {
-        debugPrint('Could not schedule ${event.minutesBefore}m reminder: $error');
+        debugPrint(
+          'Could not schedule ${event.minutesBefore}m reminder: $error',
+        );
       }
     }
     return count;

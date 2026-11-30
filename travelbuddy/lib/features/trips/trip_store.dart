@@ -40,9 +40,10 @@ class TripStore extends ChangeNotifier {
       if (stored != null) {
         final list = jsonDecode(stored) as List<dynamic>;
         _trips = list
-            .map((entry) => TripPlan.fromJson(
-                  Map<String, dynamic>.from(entry as Map),
-                ))
+            .map(
+              (entry) =>
+                  TripPlan.fromJson(Map<String, dynamic>.from(entry as Map)),
+            )
             .toList();
       }
       _tripName = prefs.getString(_nameKey) ?? _tripName;
