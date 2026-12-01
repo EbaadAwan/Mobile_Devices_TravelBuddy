@@ -81,6 +81,9 @@ class StarRatingInput extends StatelessWidget {
 
 /// Shows the aggregated rating for an attraction and rebuilds automatically when someone adds or deletes
 /// a review. Falls back to [fallbackRating] (the rating from the attraction data) when there are no reviews yet.
+///
+/// Places found with "Find Nearby Attractions" have no rating (0), so instead
+/// of a misleading "0.0" this shows "No ratings" until someone reviews them.
 class AggregatedRatingText extends StatelessWidget {
   const AggregatedRatingText({
     super.key,
@@ -88,12 +91,16 @@ class AggregatedRatingText extends StatelessWidget {
     required this.fallbackRating,
     this.style,
     this.showCount = false,
+    this.showStar = false,
   });
 
   final String attractionName;
   final double fallbackRating;
   final TextStyle? style;
   final bool showCount;
+
+  /// Draws a star after the number (hidden when there is no rating yet).
+  final bool showStar;
 
   @override
   Widget build(BuildContext context) {
@@ -102,11 +109,26 @@ class AggregatedRatingText extends StatelessWidget {
       listenable: service,
       builder: (context, _) {
         final summary = service.summaryFor(attractionName);
+        if (!summary.hasReviews && fallbackRating <= 0) {
+          return Text('No ratings', style: style);
+        }
         final rating = summary.hasReviews ? summary.average : fallbackRating;
         final count = showCount && summary.hasReviews
             ? ' (${summary.count})'
             : '';
-        return Text('${rating.toStringAsFixed(1)}$count', style: style);
+        final text = Text('${rating.toStringAsFixed(1)}$count', style: style);
+        if (!showStar) return text;
+        return Semantics(
+          label: 'Rated ${rating.toStringAsFixed(1)} out of 5',
+          excludeSemantics: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              text,
+              const Icon(Icons.star, color: Colors.amber, size: 17),
+            ],
+          ),
+        );
       },
     );
   }
@@ -132,6 +154,8 @@ class RatingSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final average = summary.hasReviews ? summary.average : fallbackRating;
+    // No reviews and no rating from the attraction data: show a dash, not 0.0.
+    final hasRating = summary.hasReviews || fallbackRating > 0;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -145,14 +169,19 @@ class RatingSummaryCard extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    average.toStringAsFixed(1),
+                    hasRating ? average.toStringAsFixed(1) : '–',
                     style: const TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.bold,
                       height: 1.1,
                     ),
                   ),
-                  StarRatingDisplay(rating: average, size: 16),
+                  if (hasRating)
+                    StarRatingDisplay(rating: average, size: 16)
+                  else
+                    const ExcludeSemantics(
+                      child: StarRatingDisplay(rating: 0, size: 16),
+                    ),
                   const SizedBox(height: 4),
                   Text(
                     summary.hasReviews

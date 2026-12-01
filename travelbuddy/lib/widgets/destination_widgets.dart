@@ -77,11 +77,11 @@ class DestinationCard extends StatelessWidget {
                     AggregatedRatingText(
                       attractionName: destination.name,
                       fallbackRating: destination.rating,
+                      showStar: true,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const Icon(Icons.star, color: Colors.amber, size: 17),
                     const SizedBox(width: 8),
                     const Icon(
                       Icons.location_on_outlined,
@@ -240,11 +240,11 @@ void showDestinationDetails(
                   attractionName: destination.name,
                   fallbackRating: destination.rating,
                   showCount: true,
+                  showStar: true,
                   style: TextStyle(
                     color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const Icon(Icons.star, color: Colors.amber, size: 17),
                 Flexible(
                   child: Text(
                     ' · ${destination.distance} · ${destination.location}',
