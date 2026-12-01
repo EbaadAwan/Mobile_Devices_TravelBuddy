@@ -139,13 +139,18 @@ class ReviewService extends ChangeNotifier {
       final saved = prefs.getString(_reviewsKey);
       if (saved != null) {
         final list = jsonDecode(saved) as List;
-        _userReviews
-          ..clear()
-          ..addAll(
-            list.map(
-              (item) => Review.fromJson((item as Map).cast<String, dynamic>()),
-            ),
-          );
+        _userReviews.clear();
+        // Read each review on its own so one damaged entry doesn't hide
+        // every other review the user has written.
+        for (final item in list) {
+          try {
+            _userReviews.add(
+              Review.fromJson((item as Map).cast<String, dynamic>()),
+            );
+          } catch (e) {
+            debugPrint('ReviewService: skipped an unreadable review: $e');
+          }
+        }
       }
       _lastAuthorName = prefs.getString(_authorKey) ?? '';
     } catch (e) {
@@ -218,10 +223,18 @@ class ReviewService extends ChangeNotifier {
     );
 
     _userReviews.add(review);
+    try {
+      await _save();
+    } catch (_) {
+      // Saving failed, so undo the in-memory add. Otherwise the review would
+      // show now and silently disappear the next time the app starts.
+      _userReviews.removeWhere((r) => r.id == review.id);
+      await _deletePhotoFiles(savedPhotos);
+      rethrow;
+    }
     _lastAuthorName = authorName.trim();
     notifyListeners();
 
-    await _save();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_authorKey, _lastAuthorName);
     return review;
@@ -229,10 +242,23 @@ class ReviewService extends ChangeNotifier {
 
   Future<void> deleteReview(Review review) async {
     if (review.isSample) return;
-    _userReviews.removeWhere((r) => r.id == review.id);
+    final index = _userReviews.indexWhere((r) => r.id == review.id);
+    if (index < 0) return;
+    _userReviews.removeAt(index);
     notifyListeners();
-    await _save();
-    for (final path in review.photoPaths) {
+    try {
+      await _save();
+    } catch (_) {
+      // Put it back so what the user sees matches what is stored.
+      _userReviews.insert(index, review);
+      notifyListeners();
+      rethrow;
+    }
+    await _deletePhotoFiles(review.photoPaths);
+  }
+
+  Future<void> _deletePhotoFiles(List<String> paths) async {
+    for (final path in paths) {
       try {
         final file = File(path);
         if (await file.exists()) await file.delete();

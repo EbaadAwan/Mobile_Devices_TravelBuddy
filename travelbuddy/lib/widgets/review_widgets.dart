@@ -20,20 +20,26 @@ class StarRatingDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(5, (index) {
-        final starValue = index + 1;
-        final IconData icon;
-        if (rating >= starValue - 0.25) {
-          icon = Icons.star_rounded;
-        } else if (rating >= starValue - 0.75) {
-          icon = Icons.star_half_rounded;
-        } else {
-          icon = Icons.star_outline_rounded;
-        }
-        return Icon(icon, size: size, color: Colors.amber);
-      }),
+    // Screen readers read one sentence ("Rated 4.5 out of 5") instead of
+    // five separate star icons.
+    return Semantics(
+      label: 'Rated ${rating.toStringAsFixed(1)} out of 5',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(5, (index) {
+          final starValue = index + 1;
+          final IconData icon;
+          if (rating >= starValue - 0.25) {
+            icon = Icons.star_rounded;
+          } else if (rating >= starValue - 0.75) {
+            icon = Icons.star_half_rounded;
+          } else {
+            icon = Icons.star_outline_rounded;
+          }
+          return Icon(icon, size: size, color: Colors.amber);
+        }),
+      ),
     );
   }
 }
@@ -166,54 +172,69 @@ class RatingSummaryCard extends StatelessWidget {
               child: Column(
                 children: [
                   for (var stars = 5; stars >= 1; stars--)
-                    InkWell(
-                      onTap: onStarsTap == null
-                          ? null
-                          : () => onStarsTap!(stars),
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2.5),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 12,
-                              child: Text(
-                                '$stars',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: selectedStars == stars
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: LinearProgressIndicator(
-                                  value: summary.fractionFor(stars),
-                                  minHeight: 8,
-                                  backgroundColor: Colors.grey.shade200,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    selectedStars == null ||
-                                            selectedStars == stars
-                                        ? Colors.amber
-                                        : Colors.amber.shade100,
+                    Semantics(
+                      button: onStarsTap != null,
+                      selected: selectedStars == stars,
+                      label:
+                          '$stars star: ${summary.starCounts[stars - 1]} '
+                          'review${summary.starCounts[stars - 1] == 1 ? '' : 's'}',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        onTap: onStarsTap == null
+                            ? null
+                            : () => onStarsTap!(stars),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2.5),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 12,
+                                child: Text(
+                                  '$stars',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: selectedStars == stars
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 22,
-                              child: Text(
-                                '${summary.starCounts[stars - 1]}',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11, color: primary),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: LinearProgressIndicator(
+                                    value: summary.fractionFor(stars),
+                                    minHeight: 8,
+                                    // Theme colour so the empty part of the bar
+                                    // is visible in both light and dark mode.
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      selectedStars == null ||
+                                              selectedStars == stars
+                                          ? Colors.amber
+                                          : Colors.amber.withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 28,
+                                child: Text(
+                                  '${summary.starCounts[stars - 1]}',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -358,30 +379,38 @@ class ReviewTile extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   itemCount: review.photoPaths.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) => GestureDetector(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PhotoViewerScreen(
-                          photoPaths: review.photoPaths,
-                          initialIndex: index,
+                  itemBuilder: (context, index) => Semantics(
+                    button: true,
+                    label:
+                        'Open photo ${index + 1} of ${review.photoPaths.length}',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PhotoViewerScreen(
+                            photoPaths: review.photoPaths,
+                            initialIndex: index,
+                          ),
                         ),
                       ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.file(
-                        File(review.photoPaths[index]),
-                        width: 76,
-                        height: 76,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.file(
+                          File(review.photoPaths[index]),
                           width: 76,
-                          color: Colors.grey.shade200,
-                          child: Icon(
-                            Icons.broken_image_outlined,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 76,
                             color: Theme.of(context)
                                 .colorScheme
-                                .onSurfaceVariant,
+                                .surfaceContainerHighest,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -482,7 +511,7 @@ class ReviewsSection extends StatelessWidget {
             const SizedBox(height: 10),
             if (reviews.isEmpty)
               Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'Be the first to review this place!',
                   textAlign: TextAlign.center,
@@ -525,8 +554,9 @@ String timeAgo(DateTime date) {
   if (diff.inMinutes < 1) return 'just now';
   if (diff.inHours < 1) return '${diff.inMinutes} min ago';
   if (diff.inDays < 1) return '${diff.inHours} h ago';
-  if (diff.inDays < 7)
+  if (diff.inDays < 7) {
     return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
+  }
   if (diff.inDays < 30) {
     final weeks = diff.inDays ~/ 7;
     return '$weeks week${weeks == 1 ? '' : 's'} ago';

@@ -85,9 +85,13 @@ class _AllReviewsScreenState extends State<AllReviewsScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed != true) return;
+    try {
       await _service.deleteReview(review);
       if (mounted) _showSnack('Review deleted.');
+    } catch (e) {
+      debugPrint('Could not delete review: $e');
+      if (mounted) _showSnack('Could not delete the review. Please try again.');
     }
   }
 
@@ -364,10 +368,23 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      // Log the technical details for debugging, but show the user a plain
+      // message instead of a raw exception.
+      debugPrint('Could not save review: $e');
       if (mounted) {
         setState(() => _isPosting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save your review: $e')),
+          SnackBar(
+            content: const Text(
+              'Could not save your review. Please try again.',
+            ),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () {
+                if (mounted) _submit();
+              },
+            ),
+          ),
         );
       }
     }
@@ -523,14 +540,28 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                             width: 84,
                             height: 84,
                             fit: BoxFit.cover,
+                            semanticLabel:
+                                'Photo ${i + 1} of ${_photos.length}',
+                            errorBuilder: (_, _, _) => Container(
+                              width: 84,
+                              height: 84,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              child: const Icon(Icons.broken_image_outlined),
+                            ),
                           ),
                         ),
+                        // IconButton gives a full-size touch target and a
+                        // tooltip that screen readers announce.
                         Positioned(
-                          top: 2,
-                          right: 2,
-                          child: InkWell(
-                            onTap: () => setState(() => _photos.removeAt(i)),
-                            child: const CircleAvatar(
+                          top: 0,
+                          right: 0,
+                          child: IconButton(
+                            tooltip: 'Remove photo ${i + 1}',
+                            onPressed: () =>
+                                setState(() => _photos.removeAt(i)),
+                            icon: const CircleAvatar(
                               radius: 11,
                               backgroundColor: Colors.black54,
                               child: Icon(
@@ -544,29 +575,34 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                       ],
                     ),
                   if (_photos.length < _maxPhotos)
-                    InkWell(
-                      onTap: _choosePhotoSource,
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: primary.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add_a_photo_outlined, color: primary),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Add',
-                              style: TextStyle(color: primary, fontSize: 12),
+                    Semantics(
+                      button: true,
+                      label: 'Add a photo',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        onTap: _choosePhotoSource,
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: primary.withValues(alpha: 0.6),
                             ),
-                          ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_a_photo_outlined, color: primary),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Add',
+                                style: TextStyle(color: primary, fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:travelbuddy/main.dart';
+import 'package:travelbuddy/app.dart';
 
 void main() {
   testWidgets('TravelBuddy shell shows existing tabs', (tester) async {
