@@ -445,8 +445,9 @@ class OpeningHours {
     for (final part in text.split(';')) {
       // Public/school holiday rules can't be shown on a weekly table.
       final rule = part.trim().replaceAll(RegExp(r',\s*(PH|SH)\b'), '');
-      if (rule.isEmpty || rule.startsWith('PH') || rule.startsWith('SH'))
+      if (rule.isEmpty || rule.startsWith('PH') || rule.startsWith('SH')) {
         continue;
+      }
 
       List<int> targetDays;
       String timePart;

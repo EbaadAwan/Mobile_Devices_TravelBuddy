@@ -4,8 +4,32 @@
 // it shows a retry button and the hours that came with the attraction data.
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/attraction_details_service.dart';
+
+/// Opens [uri] in the phone's dialer or browser. Fails quietly: the text
+/// stays selectable, so the user can still copy it by hand.
+Future<void> _openExternal(Uri uri) async {
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('AttractionInfoSection: could not open $uri: $e');
+  }
+}
+
+/// Builds a tel: link, keeping only the characters a dialer understands.
+Uri _phoneUri(String phone) =>
+    Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^0-9+]'), ''));
+
+/// OSM website tags sometimes leave out "https://".
+Uri? _websiteUri(String website) {
+  final withScheme = website.startsWith(RegExp(r'https?://'))
+      ? website
+      : 'https://$website';
+  final uri = Uri.tryParse(withScheme);
+  return (uri != null && uri.host.isNotEmpty) ? uri : null;
+}
 
 class AttractionInfoSection extends StatefulWidget {
   const AttractionInfoSection({
@@ -78,12 +102,12 @@ class _LoadingRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          SizedBox(
+          const SizedBox(
             width: 18,
             height: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Text(
             'Loading hours and details...',
             style: TextStyle(
@@ -104,6 +128,9 @@ class _ErrorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Theme colours (instead of fixed light orange) so the banner stays
+    // readable in dark mode.
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -114,22 +141,24 @@ class _ErrorCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
           decoration: BoxDecoration(
-            color: Colors.orange.shade50,
+            color: scheme.errorContainer,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.orange.shade200),
           ),
           child: Row(
             children: [
               Icon(
                 Icons.wifi_off_rounded,
-                color: Colors.orange.shade800,
+                color: scheme.onErrorContainer,
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "Couldn't load live details. Check your connection.",
-                  style: TextStyle(fontSize: 13),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onErrorContainer,
+                  ),
                 ),
               ),
               TextButton(onPressed: onRetry, child: const Text('Retry')),
@@ -190,9 +219,23 @@ class _DetailsView extends StatelessWidget {
           if (details.address != null)
             _InfoRow(icon: Icons.place_outlined, text: details.address!),
           if (details.phone != null)
-            _InfoRow(icon: Icons.phone_outlined, text: details.phone!),
+            _InfoRow(
+              icon: Icons.phone_outlined,
+              text: details.phone!,
+              actionLabel: 'Call ${details.phone}',
+              actionIcon: Icons.call,
+              onAction: () => _openExternal(_phoneUri(details.phone!)),
+            ),
           if (details.website != null)
-            _InfoRow(icon: Icons.language, text: details.website!),
+            _InfoRow(
+              icon: Icons.language,
+              text: details.website!,
+              actionLabel: 'Open website',
+              actionIcon: Icons.open_in_new,
+              onAction: _websiteUri(details.website!) == null
+                  ? null
+                  : () => _openExternal(_websiteUri(details.website!)!),
+            ),
         ],
         if (details.description != null) ...[
           const SizedBox(height: 16),
@@ -203,12 +246,25 @@ class _DetailsView extends StatelessWidget {
           const SizedBox(height: 6),
           Text(details.description!, style: const TextStyle(height: 1.35)),
           const SizedBox(height: 4),
-          Text(
-            'Source: Wikipedia',
-            style: TextStyle(
-              fontSize: 11,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Source: Wikipedia',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (details.wikipediaUrl != null &&
+                  Uri.tryParse(details.wikipediaUrl!) != null)
+                TextButton(
+                  onPressed: () =>
+                      _openExternal(Uri.parse(details.wikipediaUrl!)),
+                  child: const Text('Read more'),
+                ),
+            ],
           ),
         ],
         if (details.hasAnyData) ...[
@@ -313,22 +369,40 @@ class _HoursTable extends StatelessWidget {
   }
 }
 
+/// One icon + text line. When [onAction] is set, a button (e.g. "Call") is
+/// shown on the right; the text itself stays selectable so it can be copied.
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
+  const _InfoRow({
+    required this.icon,
+    required this.text,
+    this.onAction,
+    this.actionIcon,
+    this.actionLabel,
+  });
 
   final IconData icon;
   final String text;
+  final VoidCallback? onAction;
+  final IconData? actionIcon;
+  final String? actionLabel;
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 18, color: primary),
           const SizedBox(width: 8),
           Expanded(child: SelectableText(text)),
+          if (onAction != null && actionIcon != null)
+            IconButton(
+              tooltip: actionLabel,
+              onPressed: onAction,
+              icon: Icon(actionIcon, size: 20, color: primary),
+            ),
         ],
       ),
     );
