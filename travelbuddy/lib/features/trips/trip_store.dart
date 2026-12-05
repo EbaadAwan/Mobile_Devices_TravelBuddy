@@ -28,7 +28,9 @@ class TripStore extends ChangeNotifier {
   double get budget => _budget;
   List<TripPlan> get trips => List.unmodifiable(_trips);
   List<TripPlan> get upcoming =>
-      _trips.where((trip) => trip.visitAt.isAfter(DateTime.now())).toList()
+      _trips
+          .where((trip) => !trip.isCompleted && trip.visitAt.isAfter(DateTime.now()))
+          .toList()
         ..sort((a, b) => a.visitAt.compareTo(b.visitAt));
 
   Future<void> load() => _loading ??= _load();

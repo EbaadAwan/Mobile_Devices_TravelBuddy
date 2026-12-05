@@ -1,7 +1,3 @@
-//   AllReviewsScreen  - every review for one attraction, with rating summary, star filter, sorting and deleting your own reviews.
-//   WriteReviewScreen - choose stars, write text, attach photos (camera or gallery) and post.
-//   PhotoViewerScreen - full-screen, pinch-to-zoom view of review photos.
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,67 +6,19 @@ import 'package:image_picker/image_picker.dart';
 import '../services/review_service.dart';
 import '../widgets/review_widgets.dart';
 
-class AllReviewsScreen extends StatefulWidget {
-  const AllReviewsScreen({
-    super.key,
-    required this.attractionName,
-    required this.fallbackRating,
-    this.showPostedMessage = false,
-  });
+/// Lists the device owner's private notes for one attraction.
+class AllVisitNotesScreen extends StatelessWidget {
+  const AllVisitNotesScreen({super.key, required this.attractionName});
 
   final String attractionName;
-  final double fallbackRating;
 
-  final bool showPostedMessage;
-
-  @override
-  State<AllReviewsScreen> createState() => _AllReviewsScreenState();
-}
-
-class _AllReviewsScreenState extends State<AllReviewsScreen> {
-  final ReviewService _service = ReviewService.instance;
-  ReviewSort _sort = ReviewSort.newest;
-  int? _starFilter;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.showPostedMessage) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showSnack('Thanks! Your review was posted.');
-      });
-    }
-  }
-
-  void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _writeReview() async {
-    final posted = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            WriteReviewScreen(attractionName: widget.attractionName),
-      ),
-    );
-    if (posted == true && mounted) {
-      setState(() {
-        _starFilter = null;
-        _sort = ReviewSort.newest;
-      });
-      _showSnack('Thanks! Your review was posted.');
-    }
-  }
-
-  Future<void> _confirmDelete(Review review) async {
+  Future<void> _deleteNote(BuildContext context, VisitNote note) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete review?'),
+        title: const Text('Delete visit note?'),
         content: const Text(
-          'This will permanently remove your review and its photos.',
+          'This permanently removes the note and its photos from this device.',
         ),
         actions: [
           TextButton(
@@ -85,129 +33,59 @@ class _AllReviewsScreenState extends State<AllReviewsScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await _service.deleteReview(review);
-      if (mounted) _showSnack('Review deleted.');
+    if (confirmed != true) return;
+    await VisitNotesStore.instance.deleteNote(note);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Visit note deleted.')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final service = VisitNotesStore.instance;
     return Scaffold(
       appBar: AppBar(
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Reviews'),
+            const Text('Your visit notes'),
             Text(
-              widget.attractionName,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.normal,
-              ),
+              attractionName,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.normal),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _writeReview,
-        icon: const Icon(Icons.rate_review_outlined),
-        label: const Text('Write a review'),
-      ),
       body: ListenableBuilder(
-        listenable: _service,
+        listenable: service,
         builder: (context, _) {
-          final allReviews = _service.reviewsFor(
-            widget.attractionName,
-            sort: _sort,
-          );
-          final summary = RatingSummary.fromReviews(allReviews);
-          final shown = _starFilter == null
-              ? allReviews
-              : allReviews.where((r) => r.rating == _starFilter).toList();
-
+          final notes = service.notesFor(attractionName);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
             children: [
-              RatingSummaryCard(
-                summary: summary,
-                fallbackRating: widget.fallbackRating,
-                selectedStars: _starFilter,
-                onStarsTap: (stars) => setState(
-                  () => _starFilter = _starFilter == stars ? null : stars,
+              Text(
+                'Private to this device. Add a note from a past planned visit.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ChoiceChip(
-                      label: const Text('All'),
-                      selected: _starFilter == null,
-                      onSelected: (_) => setState(() => _starFilter = null),
-                    ),
-                    for (var stars = 5; stars >= 1; stars--) ...[
-                      const SizedBox(width: 6),
-                      ChoiceChip(
-                        label: Text('$stars ★'),
-                        selected: _starFilter == stars,
-                        onSelected: (_) => setState(
-                          () =>
-                              _starFilter = _starFilter == stars ? null : stars,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _starFilter == null
-                          ? '${shown.length} review${shown.length == 1 ? '' : 's'}'
-                          : '${shown.length} with $_starFilter ★',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  DropdownButton<ReviewSort>(
-                    value: _sort,
-                    underline: const SizedBox.shrink(),
-                    items: ReviewSort.values
-                        .map(
-                          (sort) => DropdownMenuItem(
-                            value: sort,
-                            child: Text(sort.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (sort) {
-                      if (sort != null) setState(() => _sort = sort);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (shown.isEmpty)
+              const SizedBox(height: 16),
+              if (notes.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Column(
                     children: [
                       Icon(
-                        Icons.reviews_outlined,
+                        Icons.bookmark_border,
                         size: 48,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        allReviews.isEmpty
-                            ? 'No reviews yet. Be the first!'
-                            : 'No reviews with this rating.',
+                        'No visit notes saved for this place.',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -216,14 +94,12 @@ class _AllReviewsScreenState extends State<AllReviewsScreen> {
                   ),
                 )
               else
-                for (final review in shown)
+                for (final note in notes)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: ReviewTile(
-                      review: review,
-                      onDelete: review.isMine
-                          ? () => _confirmDelete(review)
-                          : null,
+                    child: VisitNoteTile(
+                      note: note,
+                      onDelete: () => _deleteNote(context, note),
                     ),
                   ),
             ],
@@ -234,46 +110,39 @@ class _AllReviewsScreenState extends State<AllReviewsScreen> {
   }
 }
 
-class WriteReviewScreen extends StatefulWidget {
-  const WriteReviewScreen({super.key, required this.attractionName});
+/// Creates one private memory/note after a completed planned visit.
+class WriteVisitNoteScreen extends StatefulWidget {
+  const WriteVisitNoteScreen({
+    super.key,
+    required this.attractionName,
+    required this.visitAt,
+  });
 
   final String attractionName;
+  final DateTime visitAt;
 
   @override
-  State<WriteReviewScreen> createState() => _WriteReviewScreenState();
+  State<WriteVisitNoteScreen> createState() => _WriteVisitNoteScreenState();
 }
 
-class _WriteReviewScreenState extends State<WriteReviewScreen> {
-  static const int _maxPhotos = 4;
-  static const int _minTextLength = 10;
-  static const List<String> _ratingWords = [
-    '',
-    'Terrible',
-    'Poor',
-    'Okay',
-    'Good',
-    'Excellent',
-  ];
+class _WriteVisitNoteScreenState extends State<WriteVisitNoteScreen> {
+  static const _maxPhotos = 4;
+  static const _minTextLength = 10;
+  static const _ratingWords = ['', 'Poor', 'Okay', 'Good', 'Great', 'Loved it'];
 
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController(
-    text: ReviewService.instance.lastAuthorName,
-  );
   final _textController = TextEditingController();
   final _picker = ImagePicker();
   final List<XFile> _photos = [];
   int _rating = 0;
   bool _ratingMissing = false;
-  bool _isPosting = false;
+  bool _isSaving = false;
 
   bool get _hasChanges =>
-      _rating > 0 ||
-      _textController.text.trim().isNotEmpty ||
-      _photos.isNotEmpty;
+      _rating > 0 || _textController.text.trim().isNotEmpty || _photos.isNotEmpty;
 
   @override
   void dispose() {
-    _nameController.dispose();
     _textController.dispose();
     super.dispose();
   }
@@ -281,7 +150,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   Future<void> _choosePhotoSource() async {
     if (_photos.length >= _maxPhotos) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You can add up to $_maxPhotos photos.')),
+        const SnackBar(content: Text('You can add up to 4 photos.')),
       );
       return;
     }
@@ -310,64 +179,53 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
     try {
       final remaining = _maxPhotos - _photos.length;
-      List<XFile> picked;
-      if (source == ImageSource.camera) {
-        final photo = await _picker.pickImage(
-          source: ImageSource.camera,
-          maxWidth: 1600,
-          imageQuality: 75,
-        );
-        picked = photo == null ? [] : [photo];
-      } else if (remaining == 1) {
-        final photo = await _picker.pickImage(
-          source: ImageSource.gallery,
-          maxWidth: 1600,
-          imageQuality: 75,
-        );
-        picked = photo == null ? [] : [photo];
-      } else {
-        picked = await _picker.pickMultiImage(
-          maxWidth: 1600,
-          imageQuality: 75,
-          limit: remaining,
-        );
-      }
+      final picked = source == ImageSource.camera
+          ? await _pickCameraPhoto()
+          : await _picker.pickMultiImage(
+              maxWidth: 1600,
+              imageQuality: 75,
+              limit: remaining,
+            );
       if (picked.isNotEmpty && mounted) {
         setState(() => _photos.addAll(picked.take(remaining)));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not open ${source == ImageSource.camera ? 'camera' : 'gallery'}.',
-            ),
-          ),
+          const SnackBar(content: Text('Could not open the photo picker.')),
         );
       }
     }
   }
 
-  Future<void> _submit() async {
+  Future<List<XFile>> _pickCameraPhoto() async {
+    final photo = await _picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      imageQuality: 75,
+    );
+    return photo == null ? [] : [photo];
+  }
+
+  Future<void> _save() async {
     final formValid = _formKey.currentState!.validate();
     setState(() => _ratingMissing = _rating == 0);
     if (!formValid || _rating == 0) return;
 
-    setState(() => _isPosting = true);
+    setState(() => _isSaving = true);
     try {
-      await ReviewService.instance.addReview(
+      await VisitNotesStore.instance.addNote(
         attractionName: widget.attractionName,
-        authorName: _nameController.text,
         rating: _rating,
         text: _textController.text,
         photoPaths: _photos.map((photo) => photo.path).toList(),
       );
       if (mounted) Navigator.pop(context, true);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        setState(() => _isPosting = false);
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save your review: $e')),
+          const SnackBar(content: Text('Could not save your visit note.')),
         );
       }
     }
@@ -377,8 +235,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Discard review?'),
-        content: const Text('Your rating, text and photos will be lost.'),
+        title: const Text('Discard visit note?'),
+        content: const Text('Your rating, note, and photos will be lost.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -397,16 +255,15 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-
+    final visitDate = MaterialLocalizations.of(context).formatMediumDate(widget.visitAt);
     return PopScope(
-      canPop: !_hasChanges || _isPosting,
+      canPop: !_hasChanges || _isSaving,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final navigator = Navigator.of(context);
-        if (await _confirmDiscard()) navigator.pop(false);
+        if (didPop || !await _confirmDiscard()) return;
+        if (mounted) Navigator.of(context).pop(false);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Write a review')),
+        appBar: AppBar(title: const Text('Add visit note')),
         body: Form(
           key: _formKey,
           child: ListView(
@@ -414,16 +271,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             children: [
               Text(
                 widget.attractionName,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'Your rating',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+              const SizedBox(height: 4),
+              Text('Visit completed on $visitDate'),
+              const SizedBox(height: 20),
+              const Text('Your personal rating', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -437,10 +290,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   const SizedBox(width: 10),
                   Text(
                     _ratingWords[_rating],
-                    style: TextStyle(
-                      color: primary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(color: primary, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -448,26 +298,11 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'Please choose a star rating.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 12,
-                    ),
+                    'Please choose a personal rating.',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
                   ),
                 ),
               const SizedBox(height: 20),
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 30,
-                decoration: InputDecoration(
-                  labelText: 'Your name (optional)',
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: Theme.of(context).colorScheme.surface,
-                ),
-              ),
-              const SizedBox(height: 8),
               TextFormField(
                 controller: _textController,
                 minLines: 4,
@@ -476,36 +311,22 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: 'Your review',
-                  hintText: 'What did you like? Any tips for other travellers?',
+                  labelText: 'Your visit note',
+                  hintText: 'What would you like to remember about this place?',
                   alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                   filled: true,
                   fillColor: Theme.of(context).colorScheme.surface,
                 ),
-                validator: (value) {
-                  if ((value ?? '').trim().length < _minTextLength) {
-                    return 'Please write at least $_minTextLength characters.';
-                  }
-                  return null;
-                },
+                validator: (value) => (value ?? '').trim().length < _minTextLength
+                    ? 'Please write at least $_minTextLength characters.'
+                    : null,
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Photos',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  Text(
-                    '${_photos.length}/$_maxPhotos',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
+                  const Expanded(child: Text('Photos', style: TextStyle(fontWeight: FontWeight.bold))),
+                  Text('$_photosLengthLabel', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -518,12 +339,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: Image.file(
-                            File(_photos[i].path),
-                            width: 84,
-                            height: 84,
-                            fit: BoxFit.cover,
-                          ),
+                          child: Image.file(File(_photos[i].path), width: 84, height: 84, fit: BoxFit.cover),
                         ),
                         Positioned(
                           top: 2,
@@ -533,11 +349,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                             child: const CircleAvatar(
                               radius: 11,
                               backgroundColor: Colors.black54,
-                              child: Icon(
-                                Icons.close,
-                                size: 14,
-                                color: Colors.white,
-                              ),
+                              child: Icon(Icons.close, size: 14, color: Colors.white),
                             ),
                           ),
                         ),
@@ -553,19 +365,14 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: primary.withValues(alpha: 0.6),
-                          ),
+                          border: Border.all(color: primary.withValues(alpha: 0.6)),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.add_a_photo_outlined, color: primary),
                             const SizedBox(height: 4),
-                            Text(
-                              'Add',
-                              style: TextStyle(color: primary, fontSize: 12),
-                            ),
+                            Text('Add', style: TextStyle(color: primary, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -574,24 +381,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
-                onPressed: _isPosting ? null : _submit,
-                icon: _isPosting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.send_rounded),
-                label: Text(_isPosting ? 'Posting...' : 'Post review'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
+                onPressed: _isSaving ? null : _save,
+                icon: _isSaving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.bookmark_add_outlined),
+                label: Text(_isSaving ? 'Saving...' : 'Save visit note'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
             ],
           ),
@@ -599,6 +394,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       ),
     );
   }
+
+  String get _photosLengthLabel => '${_photos.length}/$_maxPhotos';
 }
 
 class PhotoViewerScreen extends StatefulWidget {
@@ -616,10 +413,7 @@ class PhotoViewerScreen extends StatefulWidget {
 }
 
 class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
-  late final PageController _controller = PageController(
-    initialPage: widget.initialIndex,
-  );
-  late int _index = widget.initialIndex;
+  late final PageController _controller = PageController(initialPage: widget.initialIndex);
 
   @override
   void dispose() {
@@ -628,34 +422,20 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text('${_index + 1} / ${widget.photoPaths.length}'),
-      ),
-      body: PageView.builder(
-        controller: _controller,
-        itemCount: widget.photoPaths.length,
-        onPageChanged: (index) => setState(() => _index = index),
-        itemBuilder: (context, index) => InteractiveViewer(
-          minScale: 1,
-          maxScale: 4,
-          child: Center(
-            child: Image.file(
-              File(widget.photoPaths[index]),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.broken_image_outlined,
-                color: Colors.white54,
-                size: 64,
-              ),
-            ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+    body: PageView.builder(
+      controller: _controller,
+      itemCount: widget.photoPaths.length,
+      itemBuilder: (_, index) => InteractiveViewer(
+        child: Center(
+          child: Image.file(
+            File(widget.photoPaths[index]),
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 48),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

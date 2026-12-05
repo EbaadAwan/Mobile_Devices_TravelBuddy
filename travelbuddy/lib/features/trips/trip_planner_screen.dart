@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../screens/review_screens.dart';
 import '../../services/travel_notification_service.dart';
-import '../activity/activity_status_widgets.dart';
 import 'trip_editor_dialog.dart';
 import 'trip_plan.dart';
 import 'trip_store.dart';
@@ -136,6 +136,41 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
     }
   }
 
+  Future<void> _markCompleted(TripPlan trip) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Mark visit as completed?'),
+        content: Text(
+          '${trip.destinationName} will move to Past visits, where you can add a private visit note.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Mark completed'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _store.upsert(trip.copyWith(completedAt: DateTime.now()));
+      try {
+        await TravelNotificationService.instance.cancelTrip(trip);
+      } catch (_) {
+        _message('Visit completed, but its reminder may still be pending.');
+        return;
+      }
+      _message('Visit moved to Past visits. You can now add a visit note.');
+    } catch (_) {
+      _message('Unable to mark this visit as completed.');
+    }
+  }
+
   void _previewInAppBanner() {
     final trips = _store.upcoming;
     ReminderBannerBus.instance.preview(trips.isEmpty ? null : trips.first);
@@ -152,6 +187,20 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
       );
     } catch (_) {
       _message('Could not send the test notification.');
+    }
+  }
+
+  Future<void> _addVisitNote(TripPlan trip) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => WriteVisitNoteScreen(
+          attractionName: trip.destinationName,
+          visitAt: trip.visitAt,
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      _message('Visit note saved on this device.');
     }
   }
 
@@ -181,12 +230,25 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
         final all = _store.trips;
         final upcoming = _store.upcoming;
         final past =
-            all.where((trip) => !trip.visitAt.isAfter(DateTime.now())).toList()
+            all
+                .where(
+                  (trip) => trip.isCompleted || !trip.visitAt.isAfter(DateTime.now()),
+                )
+                .toList()
               ..sort((a, b) => b.visitAt.compareTo(a.visitAt));
-        final estimatedCost = upcoming.length * 35.0;
-        final progress = _store.budget <= 0
+        final plannedCost = all.fold<double>(
+          0,
+          (total, trip) => total + trip.plannedCost,
+        );
+        final remaining = _store.budget - plannedCost;
+        final hasBudget = _store.budget > 0;
+        final isOverBudget = hasBudget && remaining < 0;
+        final progress = !hasBudget
             ? 0.0
-            : (estimatedCost / _store.budget).clamp(0.0, 1.0).toDouble();
+            : (plannedCost / _store.budget).clamp(0.0, 1.0).toDouble();
+        final budgetColor = isOverBudget
+            ? Theme.of(context).colorScheme.error
+            : const Color(0xFF007E91);
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 22),
@@ -221,46 +283,87 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
               ),
             ),
             const SizedBox(height: 16),
-            InkWell(
-              onTap: _editBudget,
-              child: Row(
-                children: [
-                  const Text(
-                    'Budget:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _editBudget,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: budgetColor,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Trip budget',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _BudgetAmount(
+                              label: 'Budget',
+                              amount: _store.budget,
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 36,
+                            color: Colors.grey.shade300,
+                          ),
+                          Expanded(
+                            child: _BudgetAmount(
+                              label: 'Planned',
+                              amount: plannedCost,
+                              alignEnd: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 10,
+                          backgroundColor: Colors.grey.shade300,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            budgetColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        !hasBudget
+                            ? 'Tap to set a budget and track planned costs.'
+                            : isOverBudget
+                            ? '\$${remaining.abs().toStringAsFixed(0)} over budget'
+                            : '\$${remaining.toStringAsFixed(0)} remaining',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: budgetColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '\$${estimatedCost.toStringAsFixed(0)} / '
-                    '\$${_store.budget.toStringAsFixed(0)}',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    Icons.edit_outlined,
-                    size: 17,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Illustrative \$35 per visit — not live prices',
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 9),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 12,
-                backgroundColor: Colors.grey.shade300,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF18E99A),
                 ),
               ),
             ),
@@ -318,13 +421,14 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
                     onEdit: () =>
                         TripEditorDialog.open(context, existing: trip),
                     onDelete: () => _delete(trip),
+                    onMarkCompleted: () => _markCompleted(trip),
                   ),
                 ),
             const SizedBox(height: 6),
             OutlinedButton.icon(
               onPressed: widget.onAddDestination,
               icon: const Icon(Icons.add_location_alt_outlined),
-              label: const Text('Add Destination'),
+              label: const Text('Add from favourites'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _cyan,
                 backgroundColor: Theme.of(context).colorScheme.surface,
@@ -355,6 +459,7 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
                         onEdit: () =>
                             TripEditorDialog.open(context, existing: trip),
                         onDelete: () => _delete(trip),
+                        onAddVisitNote: () => _addVisitNote(trip),
                       ),
                     ),
                 ],
@@ -393,6 +498,42 @@ class _TripPlannerFeatureState extends State<TripPlannerFeature> {
   }
 }
 
+class _BudgetAmount extends StatelessWidget {
+  const _BudgetAmount({
+    required this.label,
+    required this.amount,
+    this.alignEnd = false,
+  });
+
+  final String label;
+  final double amount;
+  final bool alignEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final alignment = alignEnd
+        ? CrossAxisAlignment.end
+        : CrossAxisAlignment.start;
+    return Column(
+      crossAxisAlignment: alignment,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '\$${amount.toStringAsFixed(0)}',
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+}
+
 class _VisitCard extends StatelessWidget {
   const _VisitCard({
     super.key,
@@ -400,11 +541,15 @@ class _VisitCard extends StatelessWidget {
     required this.trip,
     required this.onEdit,
     required this.onDelete,
+    this.onMarkCompleted,
+    this.onAddVisitNote,
   });
   final TripPlan trip;
   final bool focused;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onMarkCompleted;
+  final VoidCallback? onAddVisitNote;
 
   @override
   Widget build(BuildContext context) {
@@ -443,7 +588,17 @@ class _VisitCard extends StatelessWidget {
               ],
             ),
             Text(trip.title, style: const TextStyle(fontSize: 13)),
-            VisitCountdown(visitAt: trip.visitAt),
+            if (trip.isCompleted)
+              const Text(
+                'Completed',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF007E91),
+                ),
+              )
+            else
+              VisitCountdown(visitAt: trip.visitAt),
             if (focused)
               const Text(
                 'Opened from your reminder',
@@ -462,6 +617,19 @@ class _VisitCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (trip.plannedCost > 0) ...[
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  const Icon(Icons.payments_outlined, size: 15, color: _cyan),
+                  const SizedBox(width: 6),
+                  Text(
+                    '\$${trip.plannedCost.toStringAsFixed(0)} planned',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
             if (trip.notes.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(
@@ -472,11 +640,22 @@ class _VisitCard extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 7),
-            ActivityStatusBadge(
-              attractionName: trip.destinationName,
-              compact: true,
-            ),
+            if (onMarkCompleted != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onMarkCompleted,
+                icon: const Icon(Icons.check_circle_outline, size: 18),
+                label: const Text('Mark as completed'),
+              ),
+            ],
+            if (onAddVisitNote != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onAddVisitNote,
+                icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                label: const Text('Add visit note'),
+              ),
+            ],
           ],
         ),
       ),

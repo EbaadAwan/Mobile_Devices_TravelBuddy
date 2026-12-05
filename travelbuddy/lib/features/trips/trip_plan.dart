@@ -9,7 +9,9 @@ class TripPlan {
     required this.visitAt,
     this.destinationLocation = '',
     this.notes = '',
+    this.plannedCost = 0,
     this.reminders = const ReminderPreferences(),
+    this.completedAt,
   });
 
   final String id;
@@ -18,7 +20,11 @@ class TripPlan {
   final String destinationLocation;
   final DateTime visitAt;
   final String notes;
+  final double plannedCost;
   final ReminderPreferences reminders;
+  final DateTime? completedAt;
+
+  bool get isCompleted => completedAt != null;
 
   TripPlan copyWith({
     String? title,
@@ -26,7 +32,9 @@ class TripPlan {
     String? destinationLocation,
     DateTime? visitAt,
     String? notes,
+    double? plannedCost,
     ReminderPreferences? reminders,
+    DateTime? completedAt,
   }) => TripPlan(
     id: id,
     title: title ?? this.title,
@@ -34,7 +42,9 @@ class TripPlan {
     destinationLocation: destinationLocation ?? this.destinationLocation,
     visitAt: visitAt ?? this.visitAt,
     notes: notes ?? this.notes,
+    plannedCost: plannedCost ?? this.plannedCost,
     reminders: reminders ?? this.reminders,
+    completedAt: completedAt ?? this.completedAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -44,7 +54,9 @@ class TripPlan {
     'destinationLocation': destinationLocation,
     'visitAt': visitAt.toIso8601String(),
     'notes': notes,
+    'plannedCost': plannedCost,
     'reminders': reminders.toJson(),
+    'completedAt': completedAt?.toIso8601String(),
   };
 
   factory TripPlan.fromJson(Map<String, dynamic> json) => TripPlan(
@@ -54,7 +66,9 @@ class TripPlan {
     destinationLocation: json['destinationLocation'] as String? ?? '',
     visitAt: DateTime.parse(json['visitAt'] as String),
     notes: json['notes'] as String? ?? '',
+    plannedCost: (json['plannedCost'] as num?)?.toDouble() ?? 0,
     reminders: ReminderPreferences.fromJson(json['reminders']),
+    completedAt: DateTime.tryParse(json['completedAt'] as String? ?? ''),
   );
 
   /// A stable ID across launches, used to update/cancel one reminder.

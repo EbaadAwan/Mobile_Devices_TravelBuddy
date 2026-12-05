@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../features/activity/activity_status_widgets.dart';
 import '../features/discovery/destination.dart';
+import '../services/recently_viewed_store.dart';
 import '../theme/travel_theme.dart';
 import 'attraction_info_section.dart';
 import 'review_widgets.dart';
@@ -74,20 +74,12 @@ class DestinationCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 Row(
                   children: [
-                    AggregatedRatingText(
-                      attractionName: destination.name,
-                      fallbackRating: destination.rating,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Icon(Icons.star, color: Colors.amber, size: 17),
-                    const SizedBox(width: 8),
                     const Icon(
                       Icons.location_on_outlined,
                       color: travelCyan,
                       size: 17,
                     ),
+                    const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         '${destination.distance} · ${destination.location}',
@@ -101,25 +93,17 @@ class DestinationCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ActivityStatusBadge(
-                        attractionName: destination.name,
-                        compact: true,
-                      ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    onPressed: onAddToTrip,
+                    tooltip: 'Add to trip',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.calendar_month_outlined,
+                      color: travelCyan,
                     ),
-                    IconButton(
-                      onPressed: onAddToTrip,
-                      tooltip: 'Add to trip',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(
-                        Icons.calendar_month_outlined,
-                        color: travelCyan,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -198,12 +182,14 @@ class DestinationPhoto extends StatelessWidget {
   }
 }
 
-void showDestinationDetails(
+Future<void> showDestinationDetails(
   BuildContext context,
   Destination destination, {
   required VoidCallback onBackHome,
 }) {
-  showModalBottomSheet<void>(
+  // History should never prevent a user from opening the detail sheet.
+  final historySave = _recordRecentlyViewed(destination);
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -234,29 +220,12 @@ void showDestinationDetails(
               style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 5),
-            Row(
-              children: [
-                AggregatedRatingText(
-                  attractionName: destination.name,
-                  fallbackRating: destination.rating,
-                  showCount: true,
-                  style: TextStyle(
-                    color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const Icon(Icons.star, color: Colors.amber, size: 17),
-                Flexible(
-                  child: Text(
-                    ' · ${destination.distance} · ${destination.location}',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Theme.of(sheetContext)
-                          .colorScheme
-                          .onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              '${destination.distance} · ${destination.location}',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 14),
             Text(destination.description),
@@ -277,8 +246,6 @@ void showDestinationDetails(
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            ActivityStatusPanel(attractionName: destination.name),
             const SizedBox(height: 18),
             AttractionInfoSection(
               attractionName: destination.name,
@@ -286,15 +253,22 @@ void showDestinationDetails(
               fallbackHours: destination.hours,
             ),
             const SizedBox(height: 22),
-            ReviewsSection(
+            VisitNotesSection(
               attractionName: destination.name,
-              fallbackRating: destination.rating,
             ),
           ],
         ),
       ),
     ),
-  );
+  ).whenComplete(() => historySave);
+}
+
+Future<void> _recordRecentlyViewed(Destination destination) async {
+  try {
+    await RecentlyViewedStore.instance.record(destination);
+  } catch (_) {
+    // The detail sheet still works if local storage is temporarily unavailable.
+  }
 }
 
 Future<void> _openMap(String address) async {

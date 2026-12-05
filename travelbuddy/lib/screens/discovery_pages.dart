@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/discovery/destination.dart';
 import '../services/nearby_attractions_service.dart';
+import '../services/recently_viewed_store.dart';
 import '../theme/travel_theme.dart';
 import '../widgets/destination_widgets.dart';
 
@@ -35,11 +36,33 @@ class _HomePageState extends State<HomePage> {
   String? _error;
   int _requestId = 0;
   List<NearbyAttraction> _results = [];
+  List<Destination> _recentlyViewed = [];
+  bool _loadingRecent = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentlyViewed();
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadRecentlyViewed() async {
+    try {
+      final recent = await RecentlyViewedStore.instance.load();
+      if (!mounted) return;
+      setState(() {
+        _recentlyViewed = recent;
+        _loadingRecent = false;
+      });
+    } catch (_) {
+      // A database error must not prevent the rest of Home from working.
+      if (mounted) setState(() => _loadingRecent = false);
+    }
   }
 
   void _clearSearch() {
@@ -118,6 +141,15 @@ class _HomePageState extends State<HomePage> {
     imageUrl: attraction.imageUrl,
   );
 
+  Future<void> _openDestinationDetails(Destination destination) async {
+    await showDestinationDetails(
+      context,
+      destination,
+      onBackHome: widget.onBackHome,
+    );
+    await _loadRecentlyViewed();
+  }
+
   Widget _card(Destination destination) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: DestinationCard(
@@ -125,11 +157,7 @@ class _HomePageState extends State<HomePage> {
       isFavorite: widget.favorites.contains(destination.name),
       onToggleFavorite: () => widget.onToggleFavorite(destination),
       onAddToTrip: () => widget.onAddToTrip(destination),
-      onTap: () => showDestinationDetails(
-        context,
-        destination,
-        onBackHome: widget.onBackHome,
-      ),
+      onTap: () => _openDestinationDetails(destination),
     ),
   );
 
@@ -238,7 +266,7 @@ class _HomePageState extends State<HomePage> {
                     ? (_isTextSearch
                           ? 'Search results (${visible.length})'
                           : 'Nearby attractions (${visible.length})')
-                    : 'Example attractions',
+                    : 'Recently viewed',
                 style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.bold,
@@ -264,7 +292,18 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-        ...(_hasSearched ? visible : sampleDestinations).map(_card),
+        if (!_hasSearched && _loadingRecent)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (!_hasSearched && !_loadingRecent && _recentlyViewed.isEmpty)
+          const EmptyState(
+            icon: Icons.history,
+            title: 'No recently viewed attractions',
+            message: 'Open an attraction to see it here after you return.',
+          ),
+        ...(_hasSearched ? visible : _recentlyViewed).map(_card),
         OutlinedButton.icon(
           onPressed: widget.onOpenPlanner,
           icon: const Icon(Icons.calendar_month_outlined),

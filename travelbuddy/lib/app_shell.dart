@@ -26,17 +26,18 @@ class TravelBuddyShell extends StatefulWidget {
 
 class _TravelBuddyShellState extends State<TravelBuddyShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  final Set<String> _favoriteNames = {'Lakeview Park'};
+  final Set<String> _favoriteNames = {};
   final Map<String, Destination> _knownDestinations = {
     for (final destination in sampleDestinations) destination.name: destination,
   };
   int _selectedTab = 0;
   bool _showingSettings = false;
+  Future<void>? _favoritesLoading;
 
   @override
   void initState() {
     super.initState();
-    _loadFavorites();
+    _favoritesLoading = _loadFavorites();
     TripStore.instance.load();
     TravelNotificationService.instance
         .initialize(
@@ -50,12 +51,18 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
   }
 
   Future<void> _loadFavorites() async {
-    final saved = await FavoritesStore.instance.load();
-    if (!mounted || saved == null) return;
+    final saved = await FavoritesStore.instance.loadDestinations();
+    final legacyNames = saved == null
+        ? await FavoritesStore.instance.loadLegacyNames()
+        : null;
+    if (!mounted || (saved == null && legacyNames == null)) return;
     setState(() {
+      for (final destination in saved ?? const <Destination>[]) {
+        _knownDestinations[destination.name] = destination;
+      }
       _favoriteNames
         ..clear()
-        ..addAll(saved);
+        ..addAll(saved?.map((destination) => destination.name) ?? legacyNames!);
     });
   }
 
@@ -64,6 +71,8 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
       .toList();
 
   Future<void> _toggleFavorite(Destination destination) async {
+    await _favoritesLoading;
+    if (!mounted) return;
     _knownDestinations[destination.name] = destination;
     final added = !_favoriteNames.contains(destination.name);
     setState(() {
@@ -73,7 +82,23 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
         _favoriteNames.remove(destination.name);
       }
     });
-    await FavoritesStore.instance.save(_favoriteNames);
+    try {
+      await FavoritesStore.instance.saveDestinations(_favorites);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          if (added) {
+            _favoriteNames.remove(destination.name);
+          } else {
+            _favoriteNames.add(destination.name);
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save this favourite.')),
+        );
+      }
+      return;
+    }
     if (mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -107,6 +132,7 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
   }
 
   void _showDestinationPicker() {
+    final favorites = _favorites;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -117,21 +143,57 @@ class _TravelBuddyShellState extends State<TravelBuddyShell> {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Text(
-                'Add a destination',
+                'Choose a favourite',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
-            ...sampleDestinations.map(
-              (destination) => ListTile(
-                leading: const Icon(Icons.place_outlined, color: travelCyan),
-                title: Text(destination.name),
-                subtitle: Text(destination.location),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _addStop(destination);
-                },
+            if (favorites.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.favorite_border,
+                      size: 42,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'No favourite places yet',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Save an attraction from Home, then add it to a planned visit here.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        _selectTab(0);
+                      },
+                      icon: const Icon(Icons.home_outlined),
+                      label: const Text('Go to Home'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...favorites.map(
+                (destination) => ListTile(
+                  leading: const Icon(Icons.favorite, color: Colors.redAccent),
+                  title: Text(destination.name),
+                  subtitle: Text(destination.location),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _addStop(destination);
+                  },
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -77,6 +77,7 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
   late final TextEditingController _title;
   late final TextEditingController _destination;
   late final TextEditingController _notes;
+  late final TextEditingController _plannedCost;
   late DateTime _date;
   late TimeOfDay _time;
   late ReminderPreferences _reminders;
@@ -93,6 +94,10 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
     );
     _destination = TextEditingController(text: name);
     _notes = TextEditingController(text: existing?.notes ?? '');
+    final cost = existing?.plannedCost ?? 0;
+    _plannedCost = TextEditingController(
+      text: cost == 0 ? '' : cost.toStringAsFixed(2),
+    );
     final initial =
         existing?.visitAt ?? DateTime.now().add(const Duration(days: 3));
     _date = DateTime(initial.year, initial.month, initial.day);
@@ -105,6 +110,7 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
     _title.dispose();
     _destination.dispose();
     _notes.dispose();
+    _plannedCost.dispose();
     super.dispose();
   }
 
@@ -149,7 +155,11 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                     : 'Visit ${widget.initialDestination}')) ||
         _destination.text !=
             (widget.existing?.destinationName ?? widget.initialDestination) ||
-        _notes.text != (widget.existing?.notes ?? '')) {
+        _notes.text != (widget.existing?.notes ?? '') ||
+        _plannedCost.text !=
+            ((widget.existing?.plannedCost ?? 0) == 0
+                ? ''
+                : (widget.existing!.plannedCost).toStringAsFixed(2))) {
       final discard = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -174,6 +184,9 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final plannedCost = _plannedCost.text.trim().isEmpty
+        ? 0.0
+        : double.parse(_plannedCost.text.trim());
     final visit = DateTime(
       _date.year,
       _date.month,
@@ -218,7 +231,9 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
           widget.existing?.destinationLocation ?? widget.initialLocation,
       visitAt: visit,
       notes: _notes.text.trim(),
+      plannedCost: plannedCost,
       reminders: _reminders,
+      completedAt: widget.existing?.completedAt,
     );
     Navigator.pop(context, trip);
   }
@@ -311,6 +326,29 @@ class _TripEditorDialogState extends State<TripEditorDialog> {
                     labelText: 'Notes (optional)',
                     border: OutlineInputBorder(),
                   ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _plannedCost,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Planned cost (optional)',
+                    helperText: 'Add your expected cost for this visit.',
+                    prefixIcon: Icon(Icons.payments_outlined),
+                    prefixText: '\$',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) return null;
+                    final cost = double.tryParse(text);
+                    if (cost == null || !cost.isFinite || cost < 0) {
+                      return 'Enter a cost of zero or more.';
+                    }
+                    return null;
+                  },
                 ),
                 const Divider(height: 20),
                 const Text(

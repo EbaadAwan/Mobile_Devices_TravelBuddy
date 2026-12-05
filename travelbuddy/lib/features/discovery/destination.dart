@@ -6,7 +6,6 @@ class Destination {
     required this.distance,
     required this.description,
     required this.imageUrl,
-    this.activity = 'Quiet',
     this.hours = '9:00 AM - 10:00 PM',
   });
 
@@ -16,7 +15,6 @@ class Destination {
   final String distance;
   final String description;
   final String imageUrl;
-  final String activity;
   final String hours;
 }
 
