@@ -25,7 +25,7 @@ TravelBuddy allows users to move through a connected travel-planning experience,
 - [Test account and permissions](#test-account-and-permissions)
 - [Suggested evaluation walkthrough](#suggested-evaluation-walkthrough)
 - [Project structure](#project-structure)
-- [Testing](#testing)
+- [Testing](#automated-test-coverage)
 - [Data sources and limitations](#data-sources-and-limitations)
 - [Team and development status](#team-and-development-status)
 - [Submission contents](#submission-contents)
