@@ -1211,13 +1211,17 @@ AI also provided assistance with selected implementation details, troubleshootin
 
 **Topic:** State management, reactive user interfaces, and status indicators.
 
-**Prompt 6 — Understanding How to Structure a Trip Planner Feature in Flutter**
+**Prompt 6 — Learning How to Implement Multiple Scheduled Trip Reminders**
 
-> "Can you provide a simple example of how to structure a Trip Planner feature in Flutter using Dart? I want to understand how to organize the different components, such as a trip data model, date and time pickers, form validation, and a screen for displaying planned visits. Please explain how these components interact and how I could approach implementing them step by step in an existing Flutter group project."
+> "Can you explain how to schedule multiple local notifications for a single upcoming event in Flutter using Dart? For example, if a user plans a visit through my Trip Planner feature, how could I structure reminders to appear 60 or 90 minutes, 30 minutes, and 5 minutes before the event? Please provide a coding example demonstrating how reminder times are calculated and how notifications can be updated or cancelled if the user edits or deletes their planned visit."
 
-**Topic:** Flutter application architecture, Dart file organization, reusable widgets, and feature implementation planning.
+**Topic:** Asynchronous programming, local notification scheduling, date/time calculations, notification identifiers, and reminder management.
 
-**Purpose:** To better understand how to break down my assigned Trip Planner functionality into smaller, manageable components and organize the implementation within our group's existing Flutter application.
+**Prompt 7 — Understanding Heads-Up Notifications and In-App Reminder Banners**
+
+> "Can you explain the difference between Android heads-up notifications and notification banners displayed directly inside a Flutter application? I'm trying to understand how to make upcoming trip reminders more visible without requiring users to open their notification shade. Can you show me an example using Flutter widgets and Android notification channels, including how a user could tap 'View Trip' to navigate to the corresponding planned visit? Also, how could I display a countdown showing the remaining time before an event?"
+
+**Topic:** Android notification channels, heads-up notifications, Flutter UI overlays, navigation callbacks, and countdown-based user interface updates.
 
 #### Independent Work and Verification
 
