@@ -750,74 +750,52 @@ Confirm that the following data is restored:
 
 The top-level GitHub repository contains the `travelbuddy/` Flutter application.
 
+## Project Structure
+
 ```text
-Mobile_Devices_TravelBuddy/
-├── README.md
+Mobile_Devices_TravelBuddy-main/
+├── README.md                    # Main project documentation
 ├── docs/
-├── screenshots_for_readme/
-│   ├── activity_demo.PNG
+│   └── BRANDON_NOTIFICATION_UPGRADE.md
+├── screenshots_for_readme/      # Screenshots used in this README
+│   ├── home.png
+│   ├── nearby_attractions.png
 │   ├── attraction_details.PNG
 │   ├── attraction_reviews.PNG
 │   ├── favorites.PNG
-│   ├── home.png
-│   ├── nearby_attractions.png
 │   ├── trip_planner.PNG
 │   ├── trip_reminder.PNG
+│   ├── activity_demo.PNG
 │   ├── visit_dialog.png
 │   └── write_review.png
-└── travelbuddy/
-    ├── analysis_options.yaml
-    ├── android/
-    ├── ios/
+└── travelbuddy/                 # Flutter application
     ├── lib/
-    │   ├── main.dart
-    │   ├── app.dart
-    │   ├── app_shell.dart
+    │   ├── main.dart            # App entry point
+    │   ├── app.dart             # App configuration
+    │   ├── app_shell.dart       # Main navigation and shared app layout
     │   ├── features/
-    │   │   ├── discovery/
-    │   │   │   └── destination.dart
-    │   │   ├── reminders/
-    │   │   │   ├── reminder_banner.dart
-    │   │   │   ├── reminder_schedule.dart
-    │   │   │   ├── trip_focus_controller.dart
-    │   │   │   └── visit_countdown.dart
-    │   │   └── trips/
-    │   │       ├── reminder_preferences.dart
-    │   │       ├── trip_editor_dialog.dart
-    │   │       ├── trip_plan.dart
-    │   │       ├── trip_planner_screen.dart
-    │   │       └── trip_store.dart
-    │   ├── screens/
-    │   │   ├── discovery_pages.dart
-    │   │   └── review_screens.dart
-    │   ├── services/
-    │   │   ├── app_settings_store.dart
-    │   │   ├── attraction_details_service.dart
-    │   │   ├── favorites_store.dart
-    │   │   ├── nearby_attractions_service.dart
-    │   │   ├── recently_viewed_store.dart
-    │   │   ├── review_service.dart
-    │   │   └── travel_notification_service.dart
-    │   ├── theme/
-    │   │   └── travel_theme.dart
-    │   └── widgets/
-    │       ├── attraction_info_section.dart
-    │       ├── destination_widgets.dart
-    │       └── review_widgets.dart
-    ├── test/
-    │   ├── favorites_store_test.dart
-    │   ├── reminder_schedule_test.dart
-    │   ├── reviews_and_hours_test.dart
-    │   ├── trip_plan_test.dart
-    │   ├── visit_countdown_test.dart
-    │   ├── visit_note_test.dart
-    │   └── widget_test.dart
-    ├── linux/
-    ├── macos/
-    ├── web/
-    ├── windows/
-    ├── pubspec.yaml
-    └── pubspec.lock
+    │   │   ├── discovery/       # Destination data
+    │   │   ├── reminders/       # Reminder banners, scheduling, and visit countdown
+    │   │   └── trips/           # Trip plans, planner screen, and reminder preferences
+    │   ├── screens/             # Discovery and review screens
+    │   ├── services/            # Attraction data, reviews, favourites,
+    │   │                        # settings, recent views, and notifications
+    │   ├── theme/               # App colours and styling
+    │   └── widgets/             # Reusable destination, attraction, and review UI
+    ├── test/                    # Flutter tests for trips, reminders,
+    │                            # favourites, reviews, and widgets
+    ├── android/                 # Android platform configuration
+    ├── ios/                     # iOS platform configuration
+    ├── web/                     # Web platform configuration
+    ├── linux/                   # Linux platform configuration
+    ├── macos/                   # macOS platform configuration
+    ├── windows/                 # Windows platform configuration
+    ├── pubspec.yaml             # Flutter dependencies and project metadata
+    ├── pubspec.lock             # Resolved dependency versions
+    └── analysis_options.yaml    # Dart analysis settings
+```
+
+Run Flutter commands from the `travelbuddy/` directory, which contains `pubspec.yaml`.
 ```
 
 ### Application architecture
