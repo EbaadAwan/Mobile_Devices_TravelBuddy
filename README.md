@@ -750,6 +750,75 @@ Confirm that the following data is restored:
 
 The top-level GitHub repository contains the `travelbuddy/` Flutter application.
 
+## How It Works
+
+TravelBuddy uses Flutter screens for discovery, reviews, and trip planning. Its services fetch attraction data, save information on the device, and schedule Android reminders.
+
+```mermaid
+flowchart TD
+    Traveller([Traveller])
+
+    subgraph App["TravelBuddy · Flutter app"]
+        Shell["App shell"]
+
+        subgraph UI["Screens and features"]
+            Discovery["Attraction discovery"]
+            Reviews["Attraction details and reviews"]
+            Planner["Trip planner"]
+        end
+
+        subgraph Services["Services and storage"]
+            Nearby["Nearby attractions service"]
+            Details["Attraction details service"]
+            Local[("On-device storage")]
+            Reminders["Travel notification service"]
+        end
+    end
+
+    Traveller --> Shell
+    Shell --> Discovery
+    Shell --> Planner
+
+    Discovery -->|Find nearby places| Nearby
+    Discovery -->|Open an attraction| Reviews
+    Discovery -->|Save favourites and recent views| Local
+    Reviews -->|Load place information| Details
+    Reviews -->|Save reviews and cache details| Local
+    Planner -->|Save plans and visit notes| Local
+    Planner -->|Schedule reminders| Reminders
+
+    Nearby -->|Find pages near device coordinates| Wikipedia["Wikipedia"]
+    Details -->|Fetch descriptions and photos| Wikipedia
+    Details -->|Look up address and opening hours| OSM["OpenStreetMap Nominatim"]
+    Reminders -->|Deliver local notifications| Android["Android"]
+```
+
+### Finding Nearby Attractions
+
+```mermaid
+sequenceDiagram
+    actor User as Traveller
+    participant App as Discovery screen
+    participant Location as Device location
+    participant Nearby as Nearby attractions service
+    participant Wiki as Wikipedia
+
+    User->>App: Tap Find Nearby Attractions
+    App->>Location: Request permission and location
+
+    alt Location is available
+        Location-->>App: Return coordinates
+        App->>Nearby: Search near these coordinates
+        Nearby->>Wiki: Request nearby pages
+        Wiki-->>Nearby: Return nearby places
+        Nearby-->>App: Return attraction results
+        App-->>User: Display attraction cards
+    else Location is unavailable
+        Location-->>App: Return a location or permission error
+        App-->>User: Show location feedback
+    end
+```
+
 ## Project Structure
 
 ```text
