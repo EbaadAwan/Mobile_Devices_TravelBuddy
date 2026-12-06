@@ -3,17 +3,23 @@
 **Discover places worth visiting. Save your favourites. Plan the next stop.**
 
 **CSCI 3101U — Mobile Devices · Ontario Tech University · Fall 2026**  
-**Project stage:** Part 2 — Mid-Course Update & Check-in (November 9, 2026)  
+**Project stage:** Part 3 — Final Project Submission  
+**Last Updated:** December 6, 2026  
 **Primary demonstration platform:** Android emulator / Android phone
 
-TravelBuddy is a Flutter application for travellers who want to explore nearby attractions, learn about places of interest, save destinations, and organize upcoming visits. The current checkpoint build brings together location-based discovery, attraction details, locally saved favourites and reviews, a trip planner, Android reminders, and a clearly labelled demonstration of crowd-activity status.
+TravelBuddy is a Flutter application designed for travellers who want to discover nearby attractions, explore places of interest, save favourite destinations, and organize upcoming visits through a centralized mobile application.
 
-> **Mid-course build:** This is a working project in development, **not a finished travel-information service**. Features that rely on external data may vary with location, connectivity, and API availability. Live crowd levels are not yet connected to a real data provider.
+The final application brings together location-based attraction discovery, keyword search, attraction details, external directions, locally saved favourites, recently viewed attractions, trip planning, budget management, personal visit notes, customizable Android notifications, and adjustable application appearance settings.
+
+TravelBuddy allows users to move through a connected travel-planning experience, from discovering an attraction to planning a visit, receiving reminders, and documenting their experience afterward.
+
+> **Final project build:** TravelBuddy is a mobile coursework application rather than a commercial travel or booking service. External information may vary depending on location, internet connectivity, permissions, and API availability.
 
 ## Contents
 
 - [Explore the app](#explore-the-app)
 - [Feature status](#feature-status)
+- [Required course functionality](#required-course-functionality)
 - [Technology stack](#technology-stack)
 - [Get started](#get-started)
 - [Test account and permissions](#test-account-and-permissions)
@@ -29,123 +35,411 @@ TravelBuddy is a Flutter application for travellers who want to explore nearby a
 
 ### Discover nearby attractions
 
-The **Home** tab initially displays sample attractions so the interface can be explored without first requesting a location. Tap **Find Nearby Attractions** to request device location and query Wikipedia's geographically nearby pages. Attraction cards provide a name, a displayed rating and distance, favourite controls, and an entry point to details.
+The **Home** tab provides users with access to recently viewed attractions, keyword-based search, and location-based attraction discovery.
+
+Tap **Find Nearby Attractions** to request the device's current location and retrieve geographically nearby places through Wikipedia's GeoSearch API.
+
+The application:
+
+- Requests nearby geographical articles within a 5 km radius.
+- Retrieves up to 25 nearby results.
+- Filters and organizes results using available geographical information.
+- Displays attraction distances and orders nearby results by distance.
+- Retrieves available Wikipedia thumbnails rather than relying exclusively on predefined attraction images.
+- Provides loading indicators, empty-result messages, and error feedback when information cannot be retrieved.
+
+Users can also search for destinations directly by entering an attraction or location name into the search field. Keyword search retrieves up to 20 Wikipedia matches and filters out results without geographical coordinates.
+
+Unlike nearby discovery, keyword search does not require GPS permission.
+
+Attraction cards provide access to:
+
+- Attraction name and available location information.
+- Attraction images or fallback placeholders.
+- Distance information when available.
+- Favourite controls.
+- Attraction details.
+- An **Add to trip** calendar button.
+
+*Original checkpoint screenshots illustrating the attraction discovery interface:*
 
 <p>
-  <img src="screenshots_for_readme/home.png" alt="Home screen with search field, Find Nearby Attractions button and attraction cards" width="260">
+  <img src="screenshots_for_readme/home.png" alt="TravelBuddy Home screen with search field, Find Nearby Attractions button and attraction cards" width="260">
   <img src="screenshots_for_readme/nearby_attractions.png" alt="Nearby attractions found in Oshawa after tapping Find Nearby Attractions" width="260">
 </p>
 
-### View details and write reviews
+### View attraction details and directions
 
-Selecting an attraction opens its detail sheet.
+Selecting an attraction opens a scrollable detail sheet containing additional information about the selected destination.
 
-**Place information (HTTP).** The sheet sends HTTP requests to OpenStreetMap **Nominatim** (address, phone, website and the OSM `opening_hours` tag) and the **Wikipedia REST summary** API (short description and photo). Where they are available, it shows:
+**Place information (HTTP).** The application sends HTTP requests to OpenStreetMap **Nominatim** and the **Wikipedia REST summary API** to retrieve available attraction information.
 
-- A weekly **opening-hours table** with today highlighted and an **Open now / Closed now** chip. Common OSM formats (for example `Mo-Fr 09:00-17:00; Su off` or `24/7`) are parsed; unusual formats are shown as the raw text.
-- Address, phone number, website, and a Wikipedia description.
-- A loading indicator while the requests run, and a **Retry** button if the network request fails. If the API has no hours, the sheet falls back to the attraction's listed hours, marked as *not confirmed online*.
+Where available, the attraction details include:
 
-Fetched details are cached in memory and saved with `shared_preferences`, so an attraction that was opened before can still show its details offline.
+- A weekly **opening-hours table** with the current day highlighted.
+- An **Open now / Closed now** indicator.
+- Address and location information.
+- Phone number and website.
+- Wikipedia descriptions and image information.
+- External contact and information links.
+- Previously recorded personal visit notes.
 
-**Ratings and reviews.** The **Reviews** section shows an aggregated rating (average, review count, and a 1–5 star breakdown). The same average replaces the placeholder rating on attraction and visit cards once an attraction has reviews.
+Common OpenStreetMap opening-hours formats, such as `Mo-Fr 09:00-17:00; Su off` and `24/7`, are parsed into readable schedules. Overnight opening intervals are also supported. Unsupported formats are displayed as raw text.
 
-- **Write a review** opens a form: a required 1–5 star rating, an optional name (up to 30 characters), and review text (10–500 characters, validated). Users can attach up to four photos from the **camera or gallery**; a confirmation dialog appears if they leave with unsaved changes.
-- **See all reviews** opens a list that can be **sorted** (Newest, Highest rated, Lowest rated) and **filtered by star value**. Users can delete their own reviews after a confirmation dialog, and a SnackBar confirms the result.
-- Reviews and their photos are stored **on the device only**; photos are copied into the app's documents folder so they survive a restart.
+The application displays a loading indicator while information is being retrieved and provides a **Retry** option when network requests fail.
 
-<p>
-  <img src="screenshots_for_readme/attraction_details.PNG" alt="Attraction detail sheet with place information and opening hours" width="260">
-  <img src="screenshots_for_readme/attraction_reviews.PNG" alt="Reviews section with aggregated rating and star breakdown" width="260">
-</p>
+When online opening hours are unavailable, fallback hours may be displayed and identified as not confirmed online.
 
-<img src="screenshots_for_readme/write_review.png" alt="Write a review form with star rating, text and an attached photo" width="260">
+Fetched attraction details are cached in memory and stored using `shared_preferences`, allowing previously opened attractions to retain available information when the device loses internet connectivity.
+
+**External directions and contact links.** The **Get Directions** button opens an external Google Maps search using the destination's location information. Available phone numbers, websites, and Wikipedia links can also be opened through compatible external applications.
+
+Contact information remains selectable, and accessibility labels and theme-aware colours improve the usability of the attraction details interface.
+
+*Original checkpoint screenshot illustrating the attraction details interface:*
+
+<img src="screenshots_for_readme/attraction_details.PNG" alt="Attraction detail sheet with place information and opening hours" width="260">
 
 ### Save favourite places
 
-Tap the heart on an attraction to save or remove it. The **Favourites** tab shows saved attractions, and the application displays a SnackBar for the action. On Android, saving a favourite can also issue an immediate **local** notification if permission is granted.
+Tap the heart icon on an attraction to save or remove it from the user's favourites.
+
+The **Favourites** tab provides a centralized collection of saved attractions that can be reopened or added to the Trip Planner.
+
+The final implementation includes:
+
+- Persistent storage of complete attraction records rather than only attraction names.
+- Support for saving dynamically discovered attractions.
+- Restoration of saved attraction information after restarting the application.
+- SnackBar feedback when attractions are saved or removed.
+- An optional Android local notification when an attraction is saved.
+- Favourite-state recovery when a storage operation fails.
+
+These improvements allow users to retain dynamically discovered places without having to repeat their original attraction search.
+
+*Original checkpoint screenshot illustrating saved favourites:*
 
 <img src="screenshots_for_readme/favorites.PNG" alt="Favourites tab with saved attractions" width="260">
 
-### Plan visits and receive reminders
+### Recently viewed attractions
 
-The **Trip Planner** tab allows a user to:
+The final Home screen includes a **Recently viewed** section that provides quick access to previously explored attractions.
 
-- Create a planned visit with a trip title, destination, date, time, and optional notes.
-- Use date/time pickers and required-field validation; confirm or cancel changes.
-- Edit and delete visits, view upcoming and past visits, and retain saved trips after restarting the app.
-- Rename the trip and adjust its budget. The displayed **$35-per-visit** cost is illustrative, **not a live price or booking estimate**.
-- Schedule an Android local reminder when the planned visit and notification permissions allow it; cancel the associated reminder on deletion.
+TravelBuddy stores the three most recently opened unique attractions in a local SQLite database.
+
+The functionality includes:
+
+- Automatically recording attractions when their details are opened.
+- Moving an existing attraction to the top of the history when it is revisited.
+- Retaining attraction information and available images.
+- Preventing duplicate attraction names from appearing in the recent history.
+- Restoring recently viewed attractions after an application restart.
+- Allowing users to reopen attractions without repeating the original search.
+
+An empty-state message is displayed when no attractions have been viewed.
+
+Recently viewed storage operates independently of favourite storage, allowing users to revisit attractions without necessarily saving them as favourites.
+
+### Plan visits and manage a budget
+
+The **Trip Planner** tab allows users to organize future visits and manage their travel plans.
+
+Users can:
+
+- Create a planned visit with a title, destination, date, time, optional planning notes, and an optional planned cost.
+- Add attractions directly from discovery results or saved favourites.
+- Use integrated date and time pickers.
+- Edit and delete existing visits.
+- View upcoming visits in chronological order.
+- Expand a separate **Past visits** section.
+- Mark upcoming visits as completed.
+- Rename their trip.
+- Set and adjust their overall trip budget.
+- Retain saved trip information after restarting the application.
+
+The visit editor includes required-field validation, future-date validation, confirmation controls, and validation for non-negative planned costs.
+
+The final budget-management interface replaces the original illustrative **$35-per-visit** estimate with user-entered planned costs.
+
+The budget interface displays:
+
+- The total allocated trip budget.
+- The combined planned costs of stored visits.
+- Remaining budget or over-budget amounts.
+- A visual budget progress indicator.
+
+These amounts are manually entered planning estimates rather than live attraction prices, booking costs, or actual expense tracking.
+
+*Original checkpoint screenshots illustrating the Trip Planner and visit creation interface:*
 
 <p>
   <img src="screenshots_for_readme/trip_planner.PNG" alt="Trip Planner with upcoming visit cards and budget" width="260">
   <img src="screenshots_for_readme/visit_dialog.png" alt="Plan a visit dialog with title, destination, date and time fields" width="260">
 </p>
 
+### Receive customizable trip reminders
+
+The original trip reminder functionality has been expanded into a configurable, multi-stage Android notification system.
+
+Users can configure reminders for each planned visit:
+
+| Reminder | Available options |
+| --- | --- |
+| First reminder | 60 or 90 minutes before the visit |
+| Second reminder | 30 minutes before the visit |
+| Final reminder | 5 minutes before the visit |
+
+Each reminder can be enabled or disabled independently.
+
+Reminder preferences are stored alongside their associated planned visit and restored when the application restarts.
+
+The notification system also includes:
+
+- Scheduling multiple reminders for an individual visit.
+- Scheduling only reminder times that are still in the future.
+- Cancelling previous reminders when a visit is edited.
+- Rescheduling reminders when a visit's time or preferences change.
+- Cancelling associated reminders when a visit is deleted or marked completed.
+- Stable notification identifiers to prevent duplicate scheduled reminder slots.
+- Android notification permission handling.
+- A prominent notification channel with requested sound and vibration.
+- A **View trip** notification action intended to open the relevant visit in the Trip Planner.
+
+Upcoming visit cards display a human-readable countdown showing the remaining time until a planned visit.
+
+The application also includes a foreground reminder banner that:
+
+- Appears when an upcoming reminder becomes due while the application is active.
+- Can be manually dismissed.
+- Automatically disappears after eight seconds.
+- Provides a **View trip** action associated with the relevant planned visit.
+
+The **Send test notification** and **Preview in-app reminder banner** controls support evaluation of the notification interface.
+
+TravelBuddy uses Android **local notifications**, not remote cloud-based push notifications. Actual delivery timing and notification presentation depend on Android permissions, notification channel settings, and device power-management behaviour.
+
+*Original checkpoint screenshot illustrating Android trip notification functionality:*
+
 <img src="screenshots_for_readme/trip_reminder.PNG" alt="Android notification shade showing a TravelBuddy trip reminder" width="260">
 
-### See attraction activity status
+Additional implementation documentation is available in the repository:
 
-Activity badges appear on attraction and visit cards. The details panel has **Quiet**, **Moderate**, **Busy**, and **Reset** controls for a **demonstration only**. Until a verified crowd-data service is connected, attractions show **Unavailable · No data**, and manually selected values are explicitly labelled **DEMO**; they are not real-time crowd measurements.
+[Trip Reminder Upgrade — Development Documentation](docs/BRANDON_NOTIFICATION_UPGRADE.md)
 
-<img src="screenshots_for_readme/activity_demo.PNG" alt="Activity panel showing a Busy status labelled DEMO" width="260">
+### Record personal visit notes
+
+TravelBuddy's original ratings and reviews functionality has evolved into a private, visit-based notes system.
+
+Rather than publishing public-style attraction reviews, users can document their personal experiences after visiting an attraction.
+
+To create a visit note:
+
+1. Open **Trip Planner**.
+2. Mark a planned visit as completed, or select an elapsed visit from **Past visits**.
+3. Expand the **Past visits** section.
+4. Select **Add visit note**.
+5. Enter a personal rating, written experience, and optional photos.
+6. Save the visit note.
+
+The visit-note functionality supports:
+
+- Personal 1–5 star ratings.
+- Validated written notes between 10 and 500 characters.
+- Up to four optional photos.
+- Camera and gallery image selection.
+- Removing selected photos before saving.
+- Confirmation before discarding unsaved changes.
+- Viewing saved photo attachments.
+- Deleting notes with confirmation.
+- Persistent local storage of note information and photo files.
+
+When users reopen an attraction, its details interface displays **Your visit notes**, allowing them to reference previous experiences.
+
+Up to three recent notes are displayed within the attraction details, with an option to view the complete collection.
+
+Visit notes are stored locally and associated with attraction names. They are private records for the device's user rather than publicly published reviews.
+
+### Customize the application
+
+The application includes a navigation drawer and working appearance settings.
+
+The navigation drawer provides access to:
+
+- Home.
+- Favourites.
+- Trip Planner.
+- Settings.
+
+Under **Settings**, users can customize:
+
+| Setting | Functionality |
+| --- | --- |
+| Dark mode | Switch between light and dark application themes |
+| Text size | Select Normal or Large application text |
+
+The Large text option applies a text scale of approximately 1.18.
+
+Appearance preferences are stored locally and restored when the application restarts.
+
+The final application also incorporates usability improvements through:
+
+- Theme-aware colours and interface components.
+- Accessibility labels on selected interactive controls.
+- Tooltips and clearer action labels.
+- Improved empty-state messages.
+- More consistent navigation.
+- Improved feedback following user actions.
+- Loading and error states for network-based information.
+
+### Earlier development features
+
+During the mid-course development stage, TravelBuddy included a public-style local ratings and reviews system and a demonstration-based Live Activity Status feature.
+
+These features contributed to the application's early development but were subsequently revised as the final project scope evolved.
+
+The original ratings and reviews system was replaced by private visit notes. The final application retains personal ratings and optional photo attachments, but no longer provides aggregated public-style ratings, reviewer names, star-based review filters, or public review sorting.
+
+The demonstration-based Live Activity Status feature was removed rather than presenting simulated crowd information as a final travel-planning feature. No verified real-time crowd-data provider is integrated into the final application.
+
+The following screenshots are retained as historical documentation of the group's earlier implementation work. They do not represent active features of the final application.
+
+<p>
+  <img src="screenshots_for_readme/attraction_reviews.PNG" alt="Historical attraction reviews interface with aggregated rating and star breakdown" width="260">
+  <img src="screenshots_for_readme/write_review.png" alt="Historical write-review form with rating, text and attached photo" width="260">
+  <img src="screenshots_for_readme/activity_demo.PNG" alt="Historical demonstration-based Live Activity Status interface" width="260">
+</p>
 
 ## Feature status
 
-Tested on a Pixel 9 Android emulator (Android 17, API 37) with Flutter 3.47.4. Features that rely on GPS, the internet, or notification permissions should also be checked on the grader's device.
+The following table describes the functionality integrated into the final application source code.
 
-| Area | Check-in state | Where to find it / scope |
+Features that depend on external services, device permissions, or native Android behaviour remain subject to the limitations described in the Testing and Data Sources sections.
+
+| Area | Final state | Where to find it / scope |
 | --- | --- | --- |
-| Home and destination cards | **Implemented** | Home tab; sample cards shown before a location search |
-| Nearby attraction discovery | **Implemented with limitations** | Home → **Find Nearby Attractions**; GPS permission, Wikipedia geo-search, internet required |
-| Place details and opening hours | **Implemented with limitations** | Tap an attraction; Nominatim/Wikipedia HTTP requests, weekly hours table, Open now chip, retry on failure, offline cache. Fields depend on available source data |
-| Favourites | **Implemented** | Heart buttons and Favourites tab; stored locally |
-| Ratings and reviews | **Implemented locally** | Attraction details → Reviews; validated review form, star rating, camera/gallery photos, aggregated average and star breakdown, sort and star filter, delete with confirmation |
-| Trip Planner | **Implemented** | Trip Planner tab; forms, pickers, validation, create/edit/delete, local persistence |
-| Notifications | **Implemented for Android locally** | Favourite-save alerts, test notification, scheduled visit reminders; **not remote push** |
-| Activity status | **Demonstration** | Attraction detail panel; manually selected crowd levels, **not live data** |
-| Navigation menu | **Implemented as a bottom sheet** | Top-right menu; links to Home, Favourites, and Trip Planner |
-| Adjustable UI settings | **Not yet implemented** | Menu currently has navigation choices, not working theme/text-size controls |
-| Search by typed keyword | **Not yet implemented** | Search field is visible but not connected yet; typing shows a placeholder message |
+| Home and destination cards | **Implemented** | Home tab; attraction cards, search results, recently viewed attractions and empty states |
+| Nearby attraction discovery | **Implemented** | Home → Find Nearby Attractions; GPS and Wikipedia GeoSearch |
+| Keyword-based search | **Implemented** | Home search field; geographical Wikipedia search results |
+| Attraction details | **Implemented** | Attraction details sheet; descriptions, contact information, loading and retry states |
+| Opening hours | **Implemented** | Weekly opening-hours table, current-day highlighting and Open now / Closed now indicators |
+| External directions | **Implemented** | Attraction details → Get Directions; external Google Maps search |
+| External contact links | **Implemented** | Attraction details; available phone, website and Wikipedia links |
+| Favourites | **Implemented** | Heart controls, Favourites tab and complete attraction-record persistence |
+| Recently viewed | **Implemented** | Home; SQLite-backed history of three recently opened attractions |
+| Trip Planner | **Implemented** | Create, edit, delete and organize planned visits |
+| Visit validation | **Implemented** | Required fields, date/time selection and planned-cost validation |
+| Budget management | **Implemented** | User-entered visit costs, budget totals, remaining amounts and progress indicator |
+| Visit history | **Implemented** | Upcoming and Past visits sections |
+| Visit completion | **Implemented** | Mark visits completed and cancel their associated reminders |
+| Private visit notes | **Implemented** | Past visits → Add visit note; attraction-specific note history |
+| Photo attachments | **Implemented** | Camera/gallery attachments for private visit notes |
+| Android local notifications | **Implemented** | Favourite-save notifications, test notifications and scheduled trip reminders |
+| Multi-stage reminders | **Implemented** | Configurable 60/90, 30 and 5-minute reminders |
+| Reminder preferences | **Implemented** | Individual reminder controls persisted with each visit |
+| Reminder rescheduling and cancellation | **Implemented** | Update, delete and complete planned visits |
+| Upcoming visit countdown | **Implemented** | Countdown displayed on upcoming visit cards |
+| Foreground reminder banner | **Implemented** | In-app reminder overlay and preview control |
+| Notification interaction | **Implemented** | View trip action and visit-focus integration; native delivery requires device verification |
+| Navigation drawer | **Implemented** | Home, Favourites, Trip Planner and Settings |
+| Dark mode | **Implemented** | Settings; persistent application theme |
+| Adjustable text size | **Implemented** | Settings; Normal and Large text options |
+| SnackBar feedback | **Implemented** | Favourite actions, trip actions and other user interactions |
+| Local storage | **Implemented** | Favourites, trips, visit notes, settings and recently viewed attractions |
+| Offline access | **Implemented** | Previously cached attraction details and locally stored records; new searches require internet |
+| Error handling | **Implemented** | Network retry states, validation, empty states and selected storage-error recovery |
+
+## Required course functionality
+
+TravelBuddy integrates the required CSCI 3101U mobile application functionalities into its main user workflow.
+
+| Required functionality | Screen / user action | Implementation |
+| --- | --- | --- |
+| Multiple screens and navigation | Home, Favourites, Trip Planner, Settings, attraction details and visit-note screens | Bottom navigation, navigation drawer, routes, dialogs and modal sheets |
+| Dialogs and pickers | Create or edit a visit, select a date/time, delete a record, attach a photo | Flutter dialogs, date/time pickers, confirmation dialogs and image selection |
+| Notifications | Save a favourite, configure a planned visit, receive or preview a reminder | `flutter_local_notifications`, timezone-based scheduling, Android permissions and reminder preferences |
+| SnackBars | Save/remove favourites and perform trip-related actions | Flutter `ScaffoldMessenger` feedback |
+| Local storage | Save attractions, create trips, record visit notes, change settings and restart the application | `shared_preferences`, SQLite and application document storage |
+| HTTP requests | Search for attractions and open attraction details | Wikipedia GeoSearch, Wikipedia keyword search, Wikipedia REST summary and OpenStreetMap Nominatim |
+
+### Additional functionality
+
+Beyond the required course features, TravelBuddy includes:
+
+- Device geolocation.
+- Persistent SQLite recently viewed history.
+- External Google Maps integration.
+- Network image caching.
+- Weekly opening-hours tables.
+- User-configurable multi-stage notifications.
+- Upcoming visit countdowns.
+- Foreground reminder banners.
+- Trip budget calculations.
+- Camera and gallery attachments.
+- Personal visit history and notes.
+- Persistent dark mode and text-size settings.
+- Automated unit and widget tests.
 
 ## Technology stack
 
 | Layer | Technology used in this repository |
 | --- | --- |
 | App and UI | **Flutter**, **Dart**, Material 3 |
-| State and navigation | `StatefulWidget`, `ChangeNotifier`, bottom navigation, sheets and dialogs |
+| State and navigation | `StatefulWidget`, `ChangeNotifier`, navigation drawer, bottom navigation, sheets and dialogs |
 | Geolocation | `geolocator` |
-| HTTP and attraction discovery | `http`; Wikipedia GeoSearch API |
-| Additional attraction information | OpenStreetMap **Nominatim** and Wikipedia REST summary |
-| Persistent local data | `shared_preferences`; app document storage for review photos via `path_provider` |
-| Images and reviews | `cached_network_image`, `image_picker` |
-| Android reminders | `flutter_local_notifications`, `flutter_timezone`, `timezone` |
+| HTTP and attraction discovery | `http`; Wikipedia GeoSearch and keyword search APIs |
+| Additional attraction information | OpenStreetMap **Nominatim** and Wikipedia REST summary API |
+| Persistent local data | `shared_preferences` |
+| Recently viewed database | SQLite through `sqflite` and `path` |
+| Photo storage | Application document storage through `path_provider` |
+| Image loading and caching | `cached_network_image` |
+| Camera and gallery | `image_picker` |
+| External directions and contact links | `url_launcher` |
+| Android notifications | `flutter_local_notifications` |
+| Timezone-aware scheduling | `flutter_timezone`, `timezone` |
 | Tests and code checks | `flutter_test`, `flutter_lints`, `flutter analyze` |
+| Android build configuration | Kotlin, Gradle and Android SDK |
 
-The `pubspec.yaml` specifies **Dart SDK `^3.13.3`**. Use an installed Flutter version whose bundled Dart SDK meets that constraint; `flutter --version` will show the local version. The Android project uses Kotlin Gradle configuration and Gradle wrapper files already included under `travelbuddy/android/`.
+The `pubspec.yaml` specifies **Dart SDK `^3.13.3`**.
+
+Use an installed Flutter version whose bundled Dart SDK meets that constraint. The command `flutter --version` displays the installed Flutter and Dart versions.
+
+The Android project includes Kotlin Gradle configuration and Gradle wrapper files under `travelbuddy/android/`.
+
+The Android build configuration uses Java/Kotlin 17, a compile SDK of at least 35, and core-library desugaring to support notification functionality.
 
 ## Get started
 
-TravelBuddy is developed with Flutter and Dart. The **required evaluation target is Android**, and the project can be built from either **macOS** or **Windows** using Android Studio and an Android emulator or physical Android device.
+TravelBuddy is developed using Flutter and Dart.
+
+The **required evaluation target is Android**, and the application can be built from either **macOS** or **Windows** using Android Studio and an Android emulator or physical Android device.
 
 ### Prerequisites (both platforms)
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) installed, with `flutter/bin` on your system `PATH`. Use a Flutter release bundling Dart compatible with the project's `^3.13.3` constraint in `pubspec.yaml`.
-- [Android Studio](https://developer.android.com/studio), with the **Flutter** and **Dart** plugins, Android SDK, command-line tools, and a configured **Android Virtual Device (AVD)**.
-- [Git](https://git-scm.com/downloads) to clone the repository (not needed if running from the submitted ZIP).
-- Internet access to download packages and load attraction information/images; location services enabled to test nearby discovery.
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) installed, with `flutter/bin` added to the system `PATH`.
+- A Flutter release that bundles a Dart SDK compatible with the project's `^3.13.3` requirement.
+- [Android Studio](https://developer.android.com/studio), including the Flutter and Dart plugins.
+- Android SDK and Android SDK command-line tools.
+- A configured Android Virtual Device (AVD) or physical Android phone.
+- [Git](https://git-scm.com/downloads) if cloning the GitHub repository.
+- Internet connectivity for downloading dependencies and retrieving attraction information.
+- Device location services enabled when testing nearby attraction discovery.
 
-> **Project directory:** The repository contains a nested Flutter application. Open and run commands from **`Mobile_Devices_TravelBuddy/travelbuddy/`**, the folder containing `pubspec.yaml`—not from the repository root.
+> **GitHub project directory:** The repository contains a nested Flutter application. Open and run commands from `Mobile_Devices_TravelBuddy/travelbuddy/`, the folder containing `pubspec.yaml`, rather than the repository root.
 >
-> **Part 2 submission ZIP:** If you received the course submission instead of cloning GitHub, extract it and open **`code/`** (the directory containing `pubspec.yaml`). Skip the `git clone` command.
+> **Part 3 submission ZIP:** If evaluating the course submission rather than cloning GitHub, extract the ZIP and open the `code/` directory containing `pubspec.yaml`. Skip the `git clone` command.
 
 ### macOS — Installation and launch
 
 **1. Prepare Flutter and Android Studio**
 
-1. Install the Flutter SDK using the [official macOS instructions](https://docs.flutter.dev/get-started/install/macos) and add its `bin` directory to your shell's `PATH`. Restart Terminal if you changed `PATH`.
-2. Install Android Studio and its Flutter/Dart plugins. In **Tools → Device Manager**, create or select an Android emulator (for example, a Pixel device) and start it with the play button.
-3. Open **Terminal** (or Android Studio's built-in terminal) and verify your setup:
+1. Install the Flutter SDK using the [official macOS instructions](https://docs.flutter.dev/get-started/install/macos).
+2. Add Flutter's `bin` directory to your shell's `PATH`.
+3. Restart Terminal if the PATH configuration has changed.
+4. Install Android Studio and its Flutter/Dart plugins.
+5. Open **Tools → Device Manager**.
+6. Create or select an Android emulator, such as a Pixel device.
+7. Start the emulator using the play button.
+8. Open Terminal or Android Studio's built-in terminal and run:
 
    ```bash
    flutter --version
@@ -153,7 +447,7 @@ TravelBuddy is developed with Flutter and Dart. The **required evaluation target
    flutter doctor --android-licenses
    ```
 
-   Accept the Android SDK licences when prompted. Address any Android toolchain problems shown by `flutter doctor`.
+Accept the Android SDK licences when prompted and resolve any Android toolchain issues reported by `flutter doctor`.
 
 **2. Clone and open the project**
 
@@ -164,7 +458,16 @@ cd Mobile_Devices_TravelBuddy/travelbuddy
 flutter pub get
 ```
 
-If the repository is already cloned, **skip `git clone`** and open the existing `travelbuddy` folder instead. You can also select **Open** in Android Studio and choose that folder.
+If the repository is already cloned, skip `git clone` and navigate directly to the existing `travelbuddy` directory.
+
+If using the submitted course ZIP, navigate to its `code/` directory instead:
+
+```bash
+cd code
+flutter pub get
+```
+
+You can also select **Open** in Android Studio and choose the folder containing `pubspec.yaml`.
 
 **3. Run on an Android emulator or device**
 
@@ -173,21 +476,29 @@ flutter devices
 flutter run
 ```
 
-Choose the Android emulator/device if Flutter lists multiple targets. To specify it directly, use the device ID returned by `flutter devices`, for example:
+Choose an Android emulator or connected Android device if Flutter lists multiple targets.
+
+To specify an emulator directly, use the device identifier returned by `flutter devices`:
 
 ```bash
 flutter run -d emulator-5554
 ```
 
-`emulator-5554` is only an example; your ID may differ. In Android Studio you can alternatively choose the emulator in the device dropdown (not **macOS desktop**), open `lib/main.dart`, and click **Run ▶**.
+`emulator-5554` is an example identifier and may differ on another computer.
+
+Alternatively, select the Android emulator in Android Studio's device dropdown, open `lib/main.dart`, and click **Run ▶**.
 
 ### Windows — Installation and launch
 
 **1. Prepare Flutter and Android Studio**
 
-1. Install the Flutter SDK using the [official Windows instructions](https://docs.flutter.dev/get-started/install/windows). Extract it into a normal writable folder (for example, `C:\src\flutter`) and add `C:\src\flutter\bin` to your Windows user **Path** environment variable. Reopen PowerShell or Android Studio after changing Path.
-2. Install Android Studio and its Flutter/Dart plugins. Open **Tools → Device Manager**, create or select an Android emulator, and start it with the play button.
-3. Open **PowerShell** (or Android Studio's terminal with PowerShell selected) and verify your setup:
+1. Install the Flutter SDK using the [official Windows instructions](https://docs.flutter.dev/get-started/install/windows).
+2. Extract Flutter into a writable directory, for example `C:\src\flutter`.
+3. Add `C:\src\flutter\bin` to the Windows user **Path** environment variable.
+4. Reopen PowerShell or Android Studio after changing Path.
+5. Install Android Studio and its Flutter/Dart plugins.
+6. Open **Tools → Device Manager**, create or select an Android emulator, and start it.
+7. Open PowerShell or Android Studio's terminal and run:
 
    ```powershell
    flutter --version
@@ -195,7 +506,7 @@ flutter run -d emulator-5554
    flutter doctor --android-licenses
    ```
 
-   Accept the Android SDK licences when prompted. Address any Android toolchain problems shown by `flutter doctor`.
+Accept the Android SDK licences and resolve any Android toolchain issues reported by `flutter doctor`.
 
 **2. Clone and open the project**
 
@@ -206,7 +517,16 @@ cd .\Mobile_Devices_TravelBuddy\travelbuddy
 flutter pub get
 ```
 
-If you already have the repository, **skip `git clone`** and navigate to your existing `travelbuddy` folder. You can also open that folder through Android Studio's **Open** action.
+If the repository is already cloned, skip `git clone` and navigate to the existing `travelbuddy` folder.
+
+If using the submitted course ZIP, navigate to its `code/` directory instead:
+
+```powershell
+cd .\code
+flutter pub get
+```
+
+The project can also be opened through Android Studio's **Open** action.
 
 **3. Run on an Android emulator or device**
 
@@ -215,7 +535,9 @@ flutter devices
 flutter run
 ```
 
-Choose an Android target when prompted. To select a device directly, replace the example ID with the one reported by `flutter devices`:
+Choose an Android target when prompted.
+
+To specify a device directly, replace the example identifier with the identifier reported by `flutter devices`:
 
 ```powershell
 flutter run -d emulator-5554
@@ -225,7 +547,25 @@ Alternatively, select the emulator in Android Studio's device dropdown, open `li
 
 ### Running on a physical Android phone (macOS or Windows)
 
-Enable **Developer options → USB debugging** on the phone, connect it by USB, approve the debugging prompt on the phone, and confirm it appears in `flutter devices`. Then run `flutter run -d DEVICE_ID`, replacing `DEVICE_ID` with its actual ID. Location and notification permissions should be allowed when testing those features.
+1. Enable Developer options on the Android phone.
+2. Enable **USB debugging**.
+3. Connect the phone to the computer using USB.
+4. Approve the debugging authorization prompt on the phone.
+5. Verify that the phone is detected:
+
+   ```bash
+   flutter devices
+   ```
+
+6. Run the application using the device's identifier:
+
+   ```bash
+   flutter run -d DEVICE_ID
+   ```
+
+Replace `DEVICE_ID` with the actual identifier.
+
+Allow location and notification permissions when testing the associated functionality.
 
 ### Optional browser preview (macOS or Windows)
 
@@ -233,135 +573,554 @@ Enable **Developer options → USB debugging** on the phone, connect it by USB, 
 flutter run -d chrome --web-port=3000
 ```
 
-If compilation succeeds, open `http://localhost:3000`. This is useful for checking supported interface elements, but **Android local notifications must be tested on an Android emulator or phone**. Other plugin behavior may differ on the web.
+If compilation succeeds, open `http://localhost:3000`.
+
+The browser preview is optional and is not the required evaluation platform.
+
+Native Android notifications, SQLite functionality, and file/photo operations may behave differently or be unsupported in the browser.
+
+The complete application workflow should be evaluated using an Android emulator or physical Android device.
 
 ### Troubleshooting
 
 | Symptom | Suggested check |
 | --- | --- |
-| `flutter` is not recognized | Confirm the Flutter SDK `bin` folder is in your `PATH` and restart the terminal |
-| `git` is not recognized | Install Git and reopen Terminal/PowerShell; alternatively use the extracted submission ZIP |
-| No Android device listed | Start the emulator in Android Studio, rerun `flutter devices`, and check `flutter doctor` |
-| Gradle cannot build | Check free disk space, Android SDK installation, and toolchain configuration; retry after resolving the reported error |
-| Location discovery is empty or fails | Enable device location, grant permission, and check the emulator's location and internet connection |
-| No scheduled notification | Enable Android notification permission and check the trip time and notification settings; inexact alarms may be delayed |
-| Place information or images are missing | Wikipedia/Nominatim and network images may return incomplete data; the app includes fallbacks |
+| `flutter` is not recognized | Verify that Flutter's `bin` directory is in the system PATH and restart the terminal |
+| `git` is not recognized | Install Git or use the extracted submission ZIP |
+| No Android device listed | Start the emulator, rerun `flutter devices`, and inspect `flutter doctor` |
+| Gradle cannot build | Check Android SDK installation, available disk space, and reported toolchain errors |
+| Dependencies fail to install | Check internet connectivity and confirm that the Dart SDK satisfies `pubspec.yaml` |
+| Nearby attractions cannot be found | Enable location services, grant location permission, and verify internet connectivity |
+| Emulator location is incorrect | Use Android Emulator Extended Controls to configure a test location |
+| Keyword search returns no results | Try a different attraction or location name; results must have geographical coordinates |
+| Attraction details do not load | Check internet connectivity and select Retry |
+| Attraction images are missing | Wikipedia images may be unavailable; fallback images are displayed |
+| Notifications do not appear | Enable Android notification permission, check channel settings and confirm the reminder time is still in the future |
+| Notifications arrive late | Android may delay inexact alarms because of power-management restrictions |
+| Camera/gallery is unavailable | Verify the emulator's camera configuration and relevant device permissions |
+| External links fail to open | Ensure a compatible browser, maps application or phone application is available |
+| Unexpected behaviour after dependency changes | Run `flutter clean`, followed by `flutter pub get` |
 
 ## Test account and permissions
 
-**No login or registration is implemented in this checkpoint build. No test credentials are needed:** launch the app and use the main tabs directly. 
+**No login or registration is required. No test credentials are needed.**
+
+The TA can launch TravelBuddy and access the application directly through its Home screen.
+
+No separate backend account, database server, Firebase project, paid service subscription, or private API key is required.
+
+### Application permissions
 
 | Access | Why it is requested | What to do during evaluation |
 | --- | --- | --- |
-| Location | Find geographically nearby attractions | Enable location and allow access when prompted |
-| Internet | Fetch Wikipedia/Nominatim responses and network images | Keep the device online |
-| Android notifications | Show favourite alerts and planned-visit reminders | Allow when prompted; inspect the notification shade |
-| Camera/photo library | Attach an optional image to a review | Grant access only when testing photo attachments |
+| Location | Discover geographically nearby attractions | Enable location services and grant location permission |
+| Internet | Retrieve Wikipedia/Nominatim information and network images | Keep the device connected to the internet |
+| Android notifications | Display favourite alerts and scheduled visit reminders | Grant notification permission when prompted |
+| Camera/photo library | Attach optional photos to private visit notes | Allow access when testing image attachments |
+| Device boot handling | Supports Android rescheduling of local notifications following supported restart events | No separate user permission prompt is normally required |
 
-**No API key is needed** for the Wikipedia/Nominatim requests. These public services can be unavailable, incomplete, or subject to usage policies; there is no guarantee that a particular attraction will return full details.
+### External services and API setup
+
+| Service | Purpose | Setup required |
+| --- | --- | --- |
+| Wikipedia GeoSearch | Nearby attraction discovery | No API key required |
+| Wikipedia keyword search | Search for geographically identified attractions | No API key required |
+| Wikipedia REST summary | Attraction descriptions and image information | No API key required |
+| OpenStreetMap Nominatim | Address, opening hours and available contact information | No API key required |
+| Google Maps | External destination search | No Maps SDK or application API key required |
+| Local SQLite database | Recently viewed attraction history | Initialized locally by the application |
+| Shared preferences | Application settings and saved user records | Initialized locally by the application |
+
+Public external services may return incomplete information, impose usage limitations, or become temporarily unavailable.
 
 ## Suggested evaluation walkthrough
 
-A short path through the currently implemented functionality:
+The following walkthrough demonstrates the main user workflow and the required course functionalities.
 
-1. Open **Home** to view sample destination cards; optionally tap **Find Nearby Attractions** to exercise location permission and HTTP requests.
-2. Tap an attraction to inspect its details, opening hours, reviews, and the activity panel. Set **Busy** and confirm the label says **DEMO**.
-3. In **Reviews**, tap **Write a review**. Try posting with no stars or very short text to see validation, then choose a rating, add text (and optionally a photo), and post. The aggregated rating updates on the sheet and on the attraction's card. Open **See all reviews** to try sorting, the star filter, and deleting your review.
-4. Save an attraction with its heart icon; visit **Favourites** and look for the SnackBar / Android local notification.
-5. Open **Trip Planner**; tap **Create a Visit**. Test an empty title/destination to observe validation, then select a future date and time, confirm, and save.
-6. Edit or delete the visit; restart the app to check local persistence (trips, favourites and reviews should all still be there). The **Send test notification** control is available in Trip Planner for Android notification testing.
-7. Open the top-right menu to see the navigation choices. Adjustable UI settings (theme, text size) are not implemented yet.
+### 1. Discover attractions
+
+- Launch TravelBuddy and open Home.
+- Inspect the Recently viewed section.
+- Enter an attraction name into the search field.
+- Clear the search and select **Find Nearby Attractions**.
+- Allow location permission.
+- Observe geographically nearby results, images and available distances.
+
+This demonstrates navigation, geolocation, HTTP requests, loading states and search functionality.
+
+### 2. Explore attraction details
+
+- Open an attraction from the search results.
+- Inspect its description, opening hours, address and available contact information.
+- Select **Get Directions** to open an external Google Maps search.
+- Return to Home.
+- Confirm that the attraction appears in Recently viewed.
+
+This demonstrates API integration, external application interaction and persistent recent-history storage.
+
+### 3. Save favourite attractions
+
+- Tap the heart icon on an attraction.
+- Observe the SnackBar feedback and optional local notification.
+- Navigate to **Favourites**.
+- Confirm that the selected attraction appears.
+- Reopen or remove the attraction.
+
+This demonstrates navigation, SnackBars, notifications and local storage.
+
+### 4. Create and manage a planned visit
+
+- Open the Trip Planner.
+- Select **Create a Visit** or **Add from favourites**.
+- Attempt to save invalid or incomplete information to inspect validation.
+- Enter a valid title and destination.
+- Select a future date and time using the pickers.
+- Enter optional planning notes and a planned cost.
+- Configure reminder preferences.
+- Save the visit.
+
+Inspect the upcoming visit card, countdown and budget interface.
+
+Adjust the trip budget and observe the remaining or over-budget amount.
+
+### 5. Evaluate notifications and reminders
+
+- Create a visit at least 95 minutes in the future to make all reminder options eligible for scheduling.
+- Select the desired 60/90, 30 and 5-minute reminder options.
+- Save the visit and inspect the scheduling feedback.
+- Edit the visit and change its time or reminder preferences.
+- Select **Send test notification**.
+- Select **Preview in-app reminder banner**.
+- Interact with the **View trip** action.
+
+For a shorter reminder-delivery test, create a separate visit approximately 6–8 minutes in the future with the five-minute reminder enabled.
+
+Actual Android notification delivery can be delayed by inexact alarm scheduling.
+
+A scheduling confirmation establishes that registration was attempted; it does not by itself establish successful native delivery.
+
+### 6. Complete a visit and record an experience
+
+- Mark a planned visit as completed.
+- Expand **Past visits**.
+- Select **Add visit note**.
+- Enter a personal star rating and written experience.
+- Optionally attach a photo.
+- Save the visit note.
+- Reopen the corresponding attraction.
+- Inspect **Your visit notes** and the complete notes list.
+
+This demonstrates form validation, image selection, persistent user-created content and information shared across different screens.
+
+### 7. Customize the interface
+
+- Open the navigation drawer.
+- Select **Settings**.
+- Enable dark mode.
+- Change the text size to Large.
+- Navigate between the main application screens to inspect the settings.
+
+This demonstrates adjustable UI settings and accessibility-related functionality.
+
+### 8. Verify local persistence
+
+Close and restart TravelBuddy.
+
+Confirm that the following data is restored:
+
+- Favourite attractions.
+- Recently viewed attractions.
+- Planned and completed visits.
+- Planned visit costs and trip budget.
+- Reminder preferences.
+- Private visit notes and photo attachments.
+- Dark mode and text-size preferences.
+
+### 9. Evaluate offline support and error handling
+
+- Open an attraction while connected to the internet.
+- Allow its available details to load.
+- Disable the network connection.
+- Reopen the previously viewed or saved attraction.
+- Inspect cached information and fallback behaviour.
+- Attempt a new search to observe network-related feedback.
+- Restore connectivity and retry.
 
 ## Project structure
 
-The top-level GitHub repository contains a `travelbuddy/` Flutter application:
+The top-level GitHub repository contains the `travelbuddy/` Flutter application.
 
 ```text
 Mobile_Devices_TravelBuddy/
-├── README.md                     # Repository overview and setup (this file)
-├── screenshots_for_readme/       # Android screenshots shown in this README
+├── README.md
+├── docs/
+├── screenshots_for_readme/
+│   ├── activity_demo.PNG
+│   ├── attraction_details.PNG
+│   ├── attraction_reviews.PNG
+│   ├── favorites.PNG
+│   ├── home.png
+│   ├── nearby_attractions.png
+│   ├── trip_planner.PNG
+│   ├── trip_reminder.PNG
+│   ├── visit_dialog.png
+│   └── write_review.png
 └── travelbuddy/
+    ├── analysis_options.yaml
+    ├── android/
+    ├── ios/
     ├── lib/
-    │   ├── main.dart              # App theme, shell, tabs, destination cards/details
+    │   ├── main.dart
+    │   ├── app.dart
+    │   ├── app_shell.dart
     │   ├── features/
-    │   │   ├── trips/             # Visit model, editor, storage, planner screen
-    │   │   └── activity/          # Crowd-status state and demo UI
-    │   ├── screens/               # All-reviews list and write-review form
-    │   ├── services/              # Nearby search, place details + opening-hours
-    │   │                          # parser, reviews + rating summary,
-    │   │                          # favourites, Android notifications
-    │   └── widgets/               # Place-info/hours section, review and rating widgets
-    ├── test/                      # Widget, trip-model and activity-status tests
-    ├── android/                   # Android app manifest and Gradle configuration
-    ├── ios/                       # Flutter platform scaffolding
-    ├── web/                       # Flutter web scaffolding
-    ├── linux/                     # Flutter platform scaffolding
-    ├── macos/                     # Flutter platform scaffolding
-    ├── windows/                   # Flutter platform scaffolding
-    └── pubspec.yaml               # Dependencies and Dart SDK constraint
+    │   │   ├── discovery/
+    │   │   │   └── destination.dart
+    │   │   ├── reminders/
+    │   │   │   ├── reminder_banner.dart
+    │   │   │   ├── reminder_schedule.dart
+    │   │   │   ├── trip_focus_controller.dart
+    │   │   │   └── visit_countdown.dart
+    │   │   └── trips/
+    │   │       ├── reminder_preferences.dart
+    │   │       ├── trip_editor_dialog.dart
+    │   │       ├── trip_plan.dart
+    │   │       ├── trip_planner_screen.dart
+    │   │       └── trip_store.dart
+    │   ├── screens/
+    │   │   ├── discovery_pages.dart
+    │   │   └── review_screens.dart
+    │   ├── services/
+    │   │   ├── app_settings_store.dart
+    │   │   ├── attraction_details_service.dart
+    │   │   ├── favorites_store.dart
+    │   │   ├── nearby_attractions_service.dart
+    │   │   ├── recently_viewed_store.dart
+    │   │   ├── review_service.dart
+    │   │   └── travel_notification_service.dart
+    │   ├── theme/
+    │   │   └── travel_theme.dart
+    │   └── widgets/
+    │       ├── attraction_info_section.dart
+    │       ├── destination_widgets.dart
+    │       └── review_widgets.dart
+    ├── test/
+    │   ├── favorites_store_test.dart
+    │   ├── reminder_schedule_test.dart
+    │   ├── reviews_and_hours_test.dart
+    │   ├── trip_plan_test.dart
+    │   ├── visit_countdown_test.dart
+    │   ├── visit_note_test.dart
+    │   └── widget_test.dart
+    ├── linux/
+    ├── macos/
+    ├── web/
+    ├── windows/
+    ├── pubspec.yaml
+    └── pubspec.lock
 ```
 
-The coursework's required execution target is **Android**. Other platform folders are part of the Flutter project, but their presence does **not** mean every feature has been verified on those platforms.
+### Application architecture
+
+The final application has been modularized to separate its interface, application state, data models, storage and service functionality.
+
+| Component | Responsibility |
+| --- | --- |
+| `main.dart` | Application entry point |
+| `app.dart` | Material application, theme configuration, settings and reminder overlay |
+| `app_shell.dart` | Navigation, favourites coordination and application-level interactions |
+| `features/discovery/` | Destination data model and discovery-related information |
+| `features/trips/` | Visit models, planner interface, forms, reminder preferences and trip persistence |
+| `features/reminders/` | Reminder scheduling calculations, countdowns, foreground banners and visit-focus handling |
+| `screens/` | Discovery and personal visit-note interfaces |
+| `services/` | API integrations, local storage, attraction information and notification services |
+| `theme/` | Shared application appearance configuration |
+| `widgets/` | Reusable attraction, details and visit-note interface components |
+| `test/` | Automated unit and widget tests |
+
+The `review_screens.dart`, `review_service.dart`, and `review_widgets.dart` filenames remain from earlier development but now support the private visit-note experience.
+
+The application's required evaluation platform is **Android**. Other platform directories are included as Flutter project scaffolding and do not establish complete cross-platform feature support.
 
 ## Testing
 
-From the `travelbuddy/` directory:
+TravelBuddy includes automated tests covering significant application models, scheduling calculations, local-storage behaviour and interface components.
+
+From the Flutter application directory, run:
 
 ```bash
+flutter pub get
 flutter analyze
 flutter test
 ```
 
-To run the two focused model/status tests individually:
+### Automated test coverage
+
+| Test file | Coverage |
+| --- | --- |
+| `favorites_store_test.dart` | Persistence of complete favourite destination records using mocked preferences |
+| `reminder_schedule_test.dart` | Default reminder options, stable notification identifiers, configurable lead times, disabled reminders, expired reminder times and JSON compatibility |
+| `reviews_and_hours_test.dart` | Weekly opening-hours parsing, 24-hour schedules, overnight hours, unsupported formats and relative-time labels |
+| `trip_plan_test.dart` | Visit serialization, stable identity, planned costs and completion timestamps |
+| `visit_countdown_test.dart` | Human-readable upcoming visit countdowns and elapsed time cases |
+| `visit_note_test.dart` | Personal visit-note serialization and photo-path persistence |
+| `widget_test.dart` | Application shell, main navigation, recently viewed heading and appearance controls |
+
+### Running focused tests
+
+To evaluate the reminder and countdown logic:
 
 ```bash
-flutter test test/trip_plan_test.dart test/activity_status_service_test.dart
+flutter test test/reminder_schedule_test.dart test/visit_countdown_test.dart
 ```
 
-The checked-in tests cover trip JSON serialization, editing without changing visit identity, activity-status defaults, and demo-status labelling. A basic widget test also checks for the application shell/tabs. Reviews, rating aggregation and opening-hours parsing do not have automated tests yet; they are covered by manual testing on Android. **Native notification delivery, permission prompts, API responses, and the full user journey require manual Android testing**; passing unit tests does not establish those outcomes.
+To evaluate trip and visit-note models:
+
+```bash
+flutter test test/trip_plan_test.dart test/visit_note_test.dart
+```
+
+To evaluate local favourite storage:
+
+```bash
+flutter test test/favorites_store_test.dart
+```
+
+To evaluate opening-hours parsing:
+
+```bash
+flutter test test/reviews_and_hours_test.dart
+```
+
+### Android evaluation scenarios
+
+The following scenarios are recommended for final-device verification:
+
+| Scenario | Expected behaviour |
+| --- | --- |
+| Nearby attraction discovery | Location permission is handled and available geographical results are displayed |
+| Keyword search | Relevant geographical matches are returned |
+| Invalid visit creation | Validation prevents incomplete or invalid submissions |
+| Favourite persistence | Saved attractions remain available after restarting |
+| Trip persistence | Saved upcoming and completed visits remain available |
+| Budget calculations | User-entered costs update planned totals and remaining budget |
+| Reminder scheduling | Enabled future reminder slots are registered |
+| Reminder editing | Previous schedules are cancelled and new eligible slots are registered |
+| Reminder deletion/completion | Associated reminders are cancelled |
+| Notification interaction | View trip attempts to open and focus the relevant visit |
+| Recently viewed persistence | Recent attraction history remains available |
+| Visit-note persistence | Notes, personal ratings and photo paths are restored |
+| Appearance persistence | Dark mode and text-size preferences are restored |
+| Offline attraction information | Previously cached information may remain available |
+| Network error handling | Loading failures produce appropriate feedback or retry options |
+
+### Testing and verification status
+
+The November 9 checkpoint documentation recorded testing using a Pixel 9 Android emulator with Android 17/API 37 and Flutter 3.47.4.
+
+The final source snapshot contains seven automated test suites covering the functionality described above.
+
+The final documentation review verified the presence and implementation of these tests through source-code inspection. A fresh execution of the complete final test suite and Android build was not performed as part of that documentation review.
+
+Native notification delivery, cold-start notification interaction, device permission prompts, external API responses, image selection, accessibility and full restart persistence require Android-device verification.
+
+Automated scheduling tests do not independently establish actual operating-system notification delivery.
 
 ## Data sources and limitations
 
-- **Nearby results:** Wikipedia GeoSearch uses current device coordinates; sample cards are shown before searching. Results can vary by location and internet access.
-- **Ratings and images:** Until an attraction has user reviews, its card rating is an **illustrative value** (for Wikipedia results it is derived from distance, not from real reviews). Once reviews exist, cards show the **average of the reviews saved on this device**. Default card images can be reused placeholders. Neither should be read as verified public ratings or photos of every returned place.
-- **Details:** Nominatim/Wikipedia provide data when available. Place details are cached in memory and in `shared_preferences`, so previously opened attractions can show details offline, but **complete offline browsing is not promised**.
-- **Opening hours:** Hours come from the OpenStreetMap `opening_hours` tag, which is community-maintained and may be missing or out of date. Public-holiday rules are ignored, and seasonal or sunrise/sunset rules are shown as raw text rather than as a table.
-- **Reviews and favourites:** User-created content is saved **on the device**, not synced to a shared server or another user's account.
-- **Reminders:** Notifications are **local Android notifications**, not Firebase Cloud Messaging or email. Current scheduling normally uses a two-day lead time for distant visits and a short lead time for near-term demo visits; Android can delay inexact alarms.
-- **Crowd information:** The current **Quiet / Moderate / Busy** controls are **simulated**. Connecting a trustworthy external crowd-data source is future work.
-- **Still in progress:** Keyword search; an app drawer with user-adjustable UI settings; production-grade crowd data; additional backend/cloud features and cross-device validation.
+- **Nearby attractions:** Wikipedia GeoSearch uses the device's current coordinates to retrieve nearby geographical articles. Results vary according to location, internet connectivity and available Wikipedia information.
+
+- **Keyword search:** Wikipedia search results are filtered to geographically identified articles. Results are not necessarily limited to commercial tourist attractions, and keyword results may not include distance information.
+
+- **Attraction details:** OpenStreetMap Nominatim and Wikipedia provide information when available. Addresses, phone numbers, websites and descriptions may be incomplete or outdated.
+
+- **Opening hours:** Opening-hour information comes from community-maintained OpenStreetMap data. Common formats and overnight intervals are supported, while unsupported formats are displayed as raw text. Public-holiday rules and distant time-zone differences may affect the accuracy of the Open now / Closed now indicator. Fallback hours are not independently verified online.
+
+- **Images:** Attraction images depend on Wikipedia and network-image availability. Placeholder images may appear when a photograph cannot be retrieved.
+
+- **External directions:** Google Maps integration opens an external search rather than providing an embedded map or independent turn-by-turn routing system. Some attraction location descriptions may not identify an exact postal address.
+
+- **Ratings:** TravelBuddy no longer presents aggregated public-style user reviews. Personal visit-note ratings represent the device user's own experiences.
+
+- **Offline support:** Previously cached attraction information and locally saved records may remain accessible without internet connectivity. New attraction searches and uncached API information require a network connection.
+
+- **Local persistence:** Favourites, trips, visit-note metadata and application settings are stored using shared preferences. Recently viewed attractions use SQLite, while attached visit-note photos are stored in the application's documents directory.
+
+- **Data identity:** Certain records use attraction names as identifiers. Different attractions with identical names may therefore share or conflict with associated records.
+
+- **Data synchronization:** User-created content remains on the device. TravelBuddy does not provide account-based synchronization, cloud backup or shared reviews across multiple devices.
+
+- **Historical data migration:** Earlier local reviews are not automatically migrated into private visit notes. The recent-history database also recreates its table during the implemented version upgrade.
+
+- **Budget management:** Planned costs are manually entered estimates. Budget totals include all stored visits, including past or completed visits. TravelBuddy does not retrieve live ticket prices, process payments or track actual expenses.
+
+- **Notifications:** TravelBuddy uses local Android notifications rather than Firebase Cloud Messaging, email or other remote notification services.
+
+- **Reminder accuracy:** Reminder scheduling uses inexact Android alarms. Delivery may be delayed or suppressed by Android power management, notification settings, Do Not Disturb or denied permissions.
+
+- **Foreground banners:** In-app reminder banners require the application process to be active. The foreground banner and Android operating-system notification are independent and may both appear.
+
+- **Reminder migration:** Visits created under the earlier single-reminder implementation may need to be edited and saved again to register the newer multi-stage reminders.
+
+- **Notification edge cases:** Editing a completed future-dated visit may register future reminders again. Notification interaction while Settings is open and cold-start visit focusing should be checked during final Android evaluation.
+
+- **Crowd information:** The demonstration-based Live Activity Status feature was discontinued. The final application does not provide real-time crowd measurements.
+
+- **Platform support:** Android is the required evaluation platform. Complete iOS, desktop and browser feature compatibility has not been established.
 
 ## Team and development status
 
 | Contributor | Responsibility area |
 | --- | --- |
-| Abdul Jawad Syed | Location permissions, nearby discovery, external APIs |
-| Brandon D'sa | Trip Planner, trip/favourite notifications, activity status |
-| Daniel Grgic | Reviews, ratings and attraction details |
-| Ebaadurrub Awan | Favourites, local storage and offline support |
-| Levent Cakir | UI/UX, navigation and attraction presentation |
+| Abdul Jawad Syed | Location permissions, geolocation, nearby attraction discovery, external API integration, improvements to the Find Nearby Attractions action and external Google Maps directions integration |
+| Brandon D'sa | Trip Planner, visit creation and management, trip/favourite notifications, multi-stage reminder scheduling, customizable reminder preferences, cancellation and rescheduling, foreground reminder banners, upcoming visit countdowns, notification interaction, automated reminder tests and notification documentation |
+| Daniel Grgic | Attraction details, external information APIs, opening-hours parsing, historical ratings and reviews, contact links, accessibility labels, dark-mode compatibility, rating-display improvements, error handling, automated tests and original README screenshots |
+| Ebaadurrub Awan | Favourites, local storage, offline caching, SQLite recently viewed attractions, improved favourite persistence, private visit notes, visit completion, budget redesign, dark mode, text-size settings, application architecture and modularization |
+| Levent Cakir | UI/UX design, navigation, attraction presentation, user-feedback improvements, keyword search and revised attraction discovery interfaces |
 
-**Current milestone:** Part 2 check-in — November 9, 2026. **Final project deadline:** December 6, 2026. Completed work, remaining work and each member's contributions are detailed in the progress report.
+### Development since the November 9 checkpoint
+
+The final application builds upon the substantial working version developed for the mid-course project check-in.
+
+Significant developments include:
+
+- Replacing the inactive keyword-search interface with functional attraction searching.
+- Improving nearby attraction discovery and external directions.
+- Introducing SQLite-backed recently viewed attractions.
+- Improving persistence of dynamically discovered favourites.
+- Expanding the original Trip Planner with visit completion and personal visit history.
+- Replacing illustrative visit costs with user-entered budget information.
+- Introducing customizable multi-stage reminders and reminder preferences.
+- Adding foreground reminder banners and upcoming visit countdowns.
+- Improving attraction details, contact links and error handling.
+- Replacing public-style local reviews with private visit notes.
+- Introducing persistent dark mode and adjustable text size.
+- Restructuring the application into separate feature, screen, service and widget components.
+- Expanding automated testing coverage.
+- Removing the demonstration-based Live Activity Status feature.
+
+### Historical contributions
+
+Earlier development contributions remain part of the group's project history even when their associated functionality was subsequently redesigned or retired.
+
+Brandon D'sa originally implemented the demonstration-based Live Activity Status feature alongside the Trip Planner and notification functionality.
+
+Daniel Grgic originally implemented local ratings and reviews, review aggregation, and attraction information functionality.
+
+These contributions are acknowledged as part of TravelBuddy's development history, while the active feature table reflects the functionality available in the final application.
+
+### Selected development milestones
+
+| Date | Contributor | Development milestone |
+| --- | --- | --- |
+| November 3, 2026 | Brandon D'sa | Initial Trip Planner, Android notification and Activity Status implementation |
+| November 7, 2026 | Ebaadurrub Awan | Local favourites, offline attraction caching and save feedback |
+| November 9, 2026 | All group members | Mid-course project checkpoint |
+| November 13, 2026 | Brandon D'sa | Multi-stage reminders, countdowns, configurable preferences and notification improvements |
+| November 14, 2026 | Abdul Jawad Syed | Nearby attraction improvements and Google Maps integration |
+| November 28, 2026 | Levent Cakir | UI and usage-feedback improvements |
+| November 29, 2026 | Ebaadurrub Awan | Appearance settings and source-code modularization |
+| December 1, 2026 | Daniel Grgic | Attraction details, accessibility, contact links, error handling and testing improvements |
+| December 4, 2026 | Ebaadurrub Awan | Local storage, recent history, private visit notes, visit completion and budget improvements |
+| December 6, 2026 | All group members | Part 3 final project submission |
+
+**Current milestone:** Part 3 — Final Project Submission.
+
+**Final project deadline:** December 6, 2026.
+
+The application documentation reflects the supplied main-branch source snapshot ending at commit `b4c916dac7ed1c5a601c2bf3f77abf53ddb753b8`.
+
+Individual contribution explanations and additional project development details are also required in the final project report.
 
 ## Submission contents
 
+In accordance with the CSCI 3101U Part 3 Final Submission Guide, the final course submission consists of four required deliverables.
+
 | Item | What it contains |
 | --- | --- |
-| `README.md` | This file: overview, setup, permissions and AI acknowledgement |
-| `screenshots_for_readme/` | Android screenshots used in this README |
-| `report/` | Mid-course progress report (PDF) |
-| `video/` | Demo video (MP4, under two minutes) |
-| `code/` | The Flutter project. Open this folder, then run `flutter pub get` and `flutter run` |
+| `README.md` | Application overview, build/run instructions, evaluation walkthrough, permissions, external service requirements and generative AI acknowledgement |
+| `code/` | Complete final Flutter source code and required project files |
+| `report/` | Final project report in PDF format |
+| `video/` | Final application demonstration in MP4 format |
 
-## Generative AI Acknowledgement
+The course submission package should follow the required naming convention and directory structure:
+
+```text
+GroupXX_TravelBuddy_Final.zip
+├── README.md
+├── screenshots_for_readme/
+├── report/
+│   └── GroupXX_FinalReport.pdf
+├── video/
+│   └── GroupXX_FinalDemo.mp4
+└── code/
+    ├── lib/
+    ├── android/
+    ├── ios/
+    ├── test/
+    ├── analysis_options.yaml
+    ├── pubspec.yaml
+    └── pubspec.lock
+```
+
+`GroupXX` represents the group's assigned course number.
+
+The screenshots directory is additional supporting documentation retained so that the README images can render when the submission is extracted. The Flutter source folder should contain all required runtime and platform files.
+
+### Final report
+
+The final report should document:
+
+1. Application overview, target users and main workflow.
+2. Mapping of required course features and additional functionality.
+3. Updated application architecture and design diagram.
+4. Changes since Part 2 and responses to project feedback.
+5. Testing procedures and known limitations.
+6. Individual contribution explanations written by each group member.
+
+### Final demonstration video
+
+The demonstration video must:
+
+- Show the final submitted application running on an Android phone or emulator.
+- Demonstrate the complete application workflow and every required course functionality.
+- Include narration or readable on-screen captions.
+- Be submitted in MP4 format.
+- Be no longer than five minutes.
+- Be no larger than 200 MB.
+
+### Preparing the source-code folder
+
+Before creating the final course submission ZIP, run the following command from the Flutter application directory:
+
+```bash
+flutter clean
+```
+
+Include the complete Flutter project and required dependencies/configuration files, including `pubspec.yaml` and `pubspec.lock`.
+
+Do not include unnecessary generated directories such as:
+
+- `build/`
+- `.dart_tool/`
+- `.git/`
+- Unnecessary IDE-specific folders.
+
+The extracted submission should be checked on another computer or clean development environment to confirm that its files open correctly and that the application can be built using the instructions provided in this README.
+
+## Generative AI acknowledgement
 
 In accordance with the CSCI 3101U – Mobile Devices course guidelines, our group acknowledges the use of generative AI tools during selected stages of the TravelBuddy application's development.
 
-AI tools were used to support programming, understanding Flutter concepts, troubleshooting, and documentation where applicable. Each group member is responsible for understanding, reviewing, testing, and explaining their contributions.
+AI tools were used to support programming, understanding Flutter concepts, troubleshooting, testing, and documentation where applicable.
+
+Each group member is responsible for understanding, reviewing, testing, maintaining and explaining their contributions.
+
+The following individual acknowledgements preserve the disclosures recorded during earlier project development. References to Live Activity Status and the original ratings and reviews system describe functionality developed during earlier stages of the project.
 
 ### 1. Brandon D'sa — 100926532
 
-**AI Tool Used:** ChatGPT 5.6 Sol (Codex) - Medium 
+**AI Tool Used:** ChatGPT 5.6 Sol (Codex) - Medium
 
 **Areas of Contribution:** Trip Planner, Trip/Favourite Notifications, and Live Activity Status.
 
@@ -401,7 +1160,9 @@ AI also provided assistance with selected implementation details, troubleshootin
 
 **Prompt 5 — Understanding Flutter State Management**
 
-> "Can you show me how `ChangeNotifier`, `setState()`, and stateful widgets work in Flutter? I want to understand how to code the  application's interface so it can automatically updates when a status changes, such as switching between Quiet, Moderate, and Busy. Or when I set a reminder for an upcoming event planned for the app"
+> "Can you show me how `ChangeNotifier`, `setState()`, and stateful widgets work in Flutter? I want to understand how to code the application's interface so it can automatically updates when a status changes, such as switching between Quiet, Moderate, and Busy. Or when I set a reminder for an upcoming event planned for the app"
+
+**Topic:** State management, reactive user interfaces, and status indicators.
 
 **Prompt 6 — Understanding How to Structure a Trip Planner Feature in Flutter**
 
@@ -411,13 +1172,13 @@ AI also provided assistance with selected implementation details, troubleshootin
 
 **Purpose:** To better understand how to break down my assigned Trip Planner functionality into smaller, manageable components and organize the implementation within our group's existing Flutter application.
 
-**Topic:** State management, reactive user interfaces, and status indicators.
-
 #### Independent Work and Verification
 
 I was responsible for integrating and verifying the Trip Planner, notification functionality, and activity-status components within our group's TravelBuddy application. I reviewed the implementation, tested its functionality using an Android emulator, and worked through issues encountered during development.
 
-Generative AI assisted with understanding technical concepts, selected coding tasks, troubleshooting, and testing. The final work was reviewed and tested as part of our group's development process.
+Generative AI assisted with understanding technical concepts, selected coding tasks, troubleshooting, and testing. The work was reviewed and tested as part of our group's development process.
+
+---
 
 ### 2. Abdul Jawad Syed
 
@@ -473,17 +1234,17 @@ AI assistance was used for the AttractionDetailsService (Nominatim and Wikipedia
 
 **AI Tool(s):** ChatGPT 5.6 Sol (Codex) - Medium
 
-**Purpose:** Local storage, offline support, snackbars
+**Purpose:** Local storage, offline support, snackbars.
 
 **Prompt(s):**
 
-> “I would like to know how I may store a list of preferred tourist attractions using Flutter's shared_preferences. I am looking for help with understanding how to add the list to preferences once a user clicks a favorite button and then retrieve that list upon restarting the application.”
+> "I would like to know how I may store a list of preferred tourist attractions using Flutter's shared_preferences. I am looking for help with understanding how to add the list to preferences once a user clicks a favorite button and then retrieve that list upon restarting the application."
 
-> “How do I cache the detailed information about attractions (address, open times, description, url of picture) received through api in Flutter? Can you please describe in detail how I can cache this data locally so that my application will be able to display this data even though there is no connection to the Internet?”
+> "How do I cache the detailed information about attractions (address, open times, description, url of picture) received through api in Flutter? Can you please describe in detail how I can cache this data locally so that my application will be able to display this data even though there is no connection to the Internet?"
 
-> “What does cached_network_image do in Flutter? I'd love some clarification on how it can load an image from a URL, store it on your device, and display a spinner/fallback image if it can't load?”
+> "What does cached_network_image do in Flutter? I'd love some clarification on how it can load an image from a URL, store it on your device, and display a spinner/fallback image if it can't load?"
 
-> “Can you please provide me with guidance on how to display a snackbar in Flutter whenever a user adds/removes an attraction from their favorites? The goal here is to have the app display something very quick and informative, e.g., 'Added to Favorites', 'Removed from Favorites'.”
+> "Can you please provide me with guidance on how to display a snackbar in Flutter whenever a user adds/removes an attraction from their favorites? The goal here is to have the app display something very quick and informative, e.g., 'Added to Favorites', 'Removed from Favorites'."
 
 **Contribution and Verification:**
 
@@ -495,7 +1256,7 @@ I utilized AI to assist in implementing offline caching for attraction informati
 
 **AI Tool(s):** Claude
 
-**Purpose:** UI Help and Assistance
+**Purpose:** UI Help and Assistance.
 
 **Prompt(s):**
 
@@ -511,8 +1272,36 @@ AI was mainly used to fill in for tasks I found more tedious like creating the i
 
 ---
 
+### 6. Final project documentation
+
+**AI Tool Used:** ChatGPT (GPT-6.2).
+
+**Purpose:** Source-code investigation, comparison of application versions, organization of development evidence, and updating the existing project README for the final submission.
+
+**Prompt excerpts:**
+
+> "I want you to discover those undocumented changes through actual source code inspection."
+
+> "Use November_9_README.md as the foundation and preserve its existing [...] Markdown formatting [...] Section hierarchy and headings [...] Table of contents [...] Professional writing style."
+
+> "Also keep in mind the requirement's needed for the ReadMe.md via the part 3 final submission guide I uploaded as well."
+
+AI assistance was used to examine the supplied final application source, Git comparison, changed-file report, commit history, original README and Part 3 Final Submission Guide.
+
+This assistance was used to identify implemented functionality, update technical documentation, preserve historical contributions, distinguish discontinued functionality from active functionality, and align the README with the final submission requirements.
+
+No application source code was changed as part of this documentation task.
+
 ### Academic Integrity Statement
 
 All generative AI assistance is acknowledged in accordance with the course's academic integrity requirements. Group members remain responsible for understanding, verifying, debugging, and maintaining their submitted contributions.
 
-*Note: Each contributor should replace the placeholders above with their actual AI usage and prompts, or explicitly state that no generative AI tools were used. Brandon's quoted prompts are excerpts; the complete original requests should be retained or provided if required by the instructor. The last person to add their portion should be fine to remove this note afterward*
+*Final confirmation: Each contributor has verified in the existing disclosure and added any subsequent AI usage or state that no additional AI was used. Reconstructed prompts remain identified as such;*
+
+---
+
+**TravelBuddy**
+
+CSCI 3101U — Mobile Devices  
+Ontario Tech University  
+Fall 2026 — Final Project Submission
