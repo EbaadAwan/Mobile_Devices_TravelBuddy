@@ -1285,7 +1285,7 @@ AI assistance was used for the AttractionDetailsService (Nominatim and Wikipedia
 
 **AI Tool(s):** ChatGPT 5.6 Sol (Codex) - Medium
 
-**Purpose:** Local storage, offline support, snackbars.
+**Purpose:** Local storage, offline support, snackbars, Recently Viewed attractions, private visit notes, and Trip Planner improvements.
 
 **Prompt(s):**
 
