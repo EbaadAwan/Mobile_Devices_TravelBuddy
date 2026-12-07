@@ -1297,9 +1297,19 @@ AI assistance was used for the AttractionDetailsService (Nominatim and Wikipedia
 
 > "Can you please provide me with guidance on how to display a snackbar in Flutter whenever a user adds/removes an attraction from their favorites? The goal here is to have the app display something very quick and informative, e.g., 'Added to Favorites', 'Removed from Favorites'."
 
+> "How can I use SQLite with Flutter to save the three most recently viewed attractions? I want to record an attraction whenever its details page is opened, keep only the latest three items, and display them in a Recently Viewed section after the app restarts."
+
+> "I want reviews to be private visit notes rather than public API reviews. How can I let a user add a personal rating, written memory, and optional photos after completing a planned visit, then store and display those notes only on their device?"
+
+> "How can I improve my Flutter trip planner budget feature so it uses real planned costs instead of an estimated fixed amount per attraction? I need each visit to optionally include a cost, and the budget card should show the budget, planned total, and remaining or over-budget amount."
+
+> "How can I add a completed state to a planned Flutter trip? When the user marks a visit as completed, I want it moved from upcoming visits to past visits, its notification cancelled, and an option shown to add a private visit note."
+
+> "Can you to clean up the code base by splitting the large main.dart file into separate Flutter files for screens, widgets, services, models, and features. I wanted the project to be easier to read, maintain, and work on as a group."
+
 **Contribution and Verification:**
 
-I utilized AI to assist in implementing offline caching for attraction information and image data, a snack bar for user feedback, and local favorite storage. I implemented this by reviewing my own coding to integrate the new feature(s) into an already completed app, then verifying that all of these new features functioned as they should with respect to the apps overall flow through its navigation and attraction display screens.
+I utilized AI to assist in implementing offline caching for attraction information and image data, snack bars for user feedback, and local favourite storage. I reviewed my own code to integrate these features into the completed app and verified that they worked properly with the app’s navigation and attraction display screens. I also used AI to help organize the codebase by separating large files into smaller screens, widgets, and service files. In addition, I changed the example attractions area into a Recently Viewed section, removed the unfinished live crowd/activity feature, and changed public reviews into private visit notes stored on the user’s device. I improved the Trip Planner by allowing users to add favourites as destinations, mark visits as completed, add planned costs, and track their trip budget.
 
 ---
 
